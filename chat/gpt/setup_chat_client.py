@@ -10,8 +10,8 @@ from langsmith import traceable
 import langsmith
 
 from setup_langsmith_client import get_langsmith_client
-from visualization.models import BertvizAttentionData
-from explainer.bertviz_service import summarize_attention_data
+from visualization.models import ModelAttentions
+from explainer.captum_service import get_attribution, top_tokens
 
 langsmith.debug = True
 
@@ -24,7 +24,7 @@ class GPTChat:
 
     client = openai.OpenAI(api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
     langsmith_cl = get_langsmith_client()
-    model = ChatOpenAI(model='gpt-4o', temperature=0, api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
+    model = ChatOpenAI(model=settings.OPENAI_MODEL, temperature=0, api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
     # prompt1 = """
     #             You are an AI assistant specialized in answering questions related to anomaly log analysis.
     #             Your purpose is to help users understand, interpret, and resolve anomalies detected in system logs.
@@ -129,12 +129,17 @@ class GPTChat:
     3. Use a clear, structured, and technical tone. Assume the user has a background in engineering or DevOps.
     4. Do not define “anomaly” unless explicitly asked. Focus only on the current log context.
 
-    ## Explanation Guidelines (Using Attention Reports):
-    5. If the user asks for an explanation based on model attention data:
-       - Use the provided **attention report**, {attention_report} which includes:
-         • Token list (log tokens)
-         • Attention index pairs for each token (top attended tokens)
-         • Layer and head metadata
+    ## Explanation Guidelines (Using the Explanation Data):
+    5. The explanation data below belongs to the log line the user selected. The model classifies a pair made of the
+       masked log line and the summary of its HDFS block (each masked message of the block once, with its count).
+       Block IDs, IPs and long numbers are masked as BLK, IP and N.
+       {explanation_data}
+
+    5a. Always say whether the decision came mainly from the line itself or from its block context, using the line share.
+    5b. Use the Captum tokens to say which tokens pushed the decision towards Anomaly or Normal, and the attention report
+        to describe how the model processed the input. Prefer focused heads and layers; ignore heads listed under
+        special token bias.
+    5c. Make clear that this explains how the model reached its decision, not what caused the fault in the system.
 
     6. From this report, extract:
        - Which **tokens** received the most attention (by index or label)
@@ -147,7 +152,7 @@ class GPTChat:
        - If multiple heads focus on the same relationship, emphasize its importance
 
     8. Prioritize:
-       - High-attention interactions between IPs, ports, actions (e.g., 'Failed', 'GET'), block IDs, or directional tokens (like ‘to’, ‘from’)
+       - High-attention interactions between actions (e.g., 'Deleting', 'Receiving', 'exception'), masked fields (BLK, IP, N), or directional tokens (like ‘to’, ‘from’)
        - Heads where attention is concentrated or context-specific
        - Unexpected attention patterns (e.g., attention to punctuation or low-signal tokens)
 
@@ -166,9 +171,9 @@ class GPTChat:
         return self.prompt2
 
     @traceable
-    def get_gpt_response(self, user_query: str, conversation_history: list, anomaly_finder_id: str):
+    def get_gpt_response(self, user_query: str, conversation_history: list, anomaly_finder_id: str, pair_id=None):
         if self.model is None:
-            return AIMessage(content=self.no_api_key_message)
+            return AIMessage(content=self.no_api_key_message), user_query
 
         messages = []
         for msg in conversation_history:
@@ -177,68 +182,64 @@ class GPTChat:
             elif msg["role"] == "user":
                 messages.append(HumanMessage(content=msg["content"]))
 
-        messages.append(HumanMessage(content=user_query))
+        pair = self.select_pair(anomaly_finder_id, pair_id) if anomaly_finder_id else None
+        labeled_query = self.label_query(pair, user_query)
+        messages.append(HumanMessage(content=labeled_query))
 
         prompt = ChatPromptTemplate.from_messages([
             SystemMessagePromptTemplate.from_template(self.__get_system_prompt()),
             *messages
         ])
 
-        formatted_prompt = self.get_formatted_prompt(anomaly_finder_id, prompt, user_query)
+        formatted_prompt = prompt.format_messages(explanation_data=self.get_explanation_data(anomaly_finder_id, pair_id))
 
         try:
             response = self.model.invoke(formatted_prompt)
         except openai.APIError:
             logger.exception("OpenAI API call failed while generating a chat response.")
-            return AIMessage(content=self.api_error_message)
+            response = AIMessage(content=self.api_error_message)
 
-        return response
+        # the labeled query goes into the history, so later turns know which line each question was about
+        return response, labeled_query
 
-    def get_formatted_prompt(self, anomaly_finder_id, prompt, user_query):
-        attention_data = BertvizAttentionData.objects.filter(anomaly_finder_id=anomaly_finder_id)
-        if not attention_data:
-            raise ValueError("Please click the visualizations button first to generate required data for explanations.")
-        attn_value = attention_data.first().attn
-        tokens = attention_data.first().tokens
+    @staticmethod
+    def label_query(pair, user_query):
+        if pair is None:
+            return user_query
+        return f"[About: {pair.block_id} · {pair.log}] {user_query}"
 
-        attention_report = summarize_attention_data(attn_value, tokens)
-        # return prompt.format(
-        #     query=user_query,
-        #     token='line',
-        #     attn_value=attn_value,
-        #     tokens=tokens
-        # )
+    @staticmethod
+    def select_pair(anomaly_finder_id, pair_id=None):
+        """The pair the user selected; without a selection, the anomalous pair with the highest probability."""
+        pairs = ModelAttentions.objects.filter(anomaly_finder_id=anomaly_finder_id)
+        if pair_id:
+            try:
+                selected = pairs.filter(id=pair_id).first()
+            except Exception:          # malformed id from the client
+                selected = None
+            if selected:
+                return selected
+        anomalous = sorted(pairs.filter(pred=1), key=lambda r: r.prob, reverse=True)
+        return anomalous[0] if anomalous else pairs.first()
 
-        return prompt.format(
-            query=user_query,
-            attention_report=attention_report
+    def get_explanation_data(self, anomaly_finder_id, pair_id=None):
+        if not anomaly_finder_id:
+            raise ValueError("Please upload a log file and click Find anomalies first.")
+        pair = self.select_pair(anomaly_finder_id, pair_id)
+        if pair is None:
+            raise ValueError("No classified lines found for this upload. Please upload a log file first.")
+
+        attribution = get_attribution(pair)
+        pos, neg = top_tokens(attribution)
+        fmt = lambda items: ", ".join(f'"{t}" ({s}, {v:+.3f})' for t, v, s in items)
+        label = "Anomaly" if pair.pred == 1 else "Normal"
+        return (
+            f"\n       Selected log line (masked): {pair.log}\n"
+            f"       Block summary: {pair.summary}\n"
+            f"       Prediction: {label}, probability of Anomaly {pair.prob:.3f}, decision threshold {pair.threshold:.2f}\n"
+            f"       Line share: {attribution.line_share:.0%} of the attribution falls on the line, "
+            f"{1 - attribution.line_share:.0%} on the block context\n"
+            f"       Captum tokens pushing towards Anomaly: {fmt(pos)}\n"
+            f"       Captum tokens pushing towards Normal: {fmt(neg)}\n"
+            f"       Attention report:\n{pair.attention_report}\n"
         )
-
-    # def explain_bertviz(self, user_query, anomaly_finder_id):
-    #     pattern = r"layer\s+(\d+).*?token\s+(\d+)"
-    #     match = re.search(pattern, user_query, re.IGNORECASE)
-    #
-    #     if match:
-    #         layer_number = int(match.group(1))
-    #         token_number = int(match.group(2))
-    #         print(f"Layer: {layer_number}, Token: {token_number}")
-    #
-    #         attentions = BertvizAttentionData.objects().filter().first()
-    #
-    #         new_user_query = f"""Explain what the attention pattern shows for layer {layer_number}, head {token_number}
-    #         for token {attentions.tokens}. Top 5 Attention data related to this is {attentions.attn[layer_number][token_number]}.
-    #         Do not explain what Bertviz is and what is it used for. User is aware of the tool.
-    #         It is not required to show the token sequence back to the user.
-    #         Go deep into the attentions and tokens given and try to explain them as best as you can.
-    #         Do not include practical uses of it. User is more focused on identifying how the model inferred the results.
-    #         Use attention data given for the layer to identify how the model calculated its final result.
-    #         """
-    #
-    #         return new_user_query
-    #
-    #     else:
-    #         print("Could not find layer or token number.")
-
-
-
-
