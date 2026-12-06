@@ -6,83 +6,55 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log anomaly detector</title>
-    <link rel="stylesheet" type="text/css" href="{% static 'css/chatbox.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/home.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/spinner.css' %}">
-{#    <link rel="stylesheet" type="text/css" href="{% static 'css/sidebar.css' %}">#}
+    <link rel="stylesheet" type="text/css" href="{% static 'css/layout.css' %}?v=4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
 <body>
-    <!-- Sidebar -->
-    <div class="sidebar" id="sidebar">
-      <div class="hamburger close" onclick="toggleSidebar()">
-        <div></div>
-        <div></div>
-        <div></div>
-      </div>
-      <a href="{% url 'user_logout' %}">Logout</a>
-    </div>
-
-        <!-- Menu open button (still outside) -->
-    <div class="hamburger open" onclick="toggleSidebar()" id="openBtn">
-      <div></div>
-      <div></div>
-      <div></div>
-    </div>
-
-    <div id="hidden-table" hidden>
-        <table id="csvTable" border="1">
-            <thead>
-                <tr id="tableHead"></tr>
-            </thead>
-            <tbody id="tableBody"></tbody>
-        </table>
-    </div>
-
-    <div class="chat-container">
     {% csrf_token %}
-        <div class="chat-header">
-            LogAnomalyExplainer
+    <header class="topbar">
+        <span class="brand">LogAnomalyExplainer</span>
+        <div class="actions">
+            <label class="btn" for="logFileInput"><i class="fa fa-upload" aria-hidden="true"></i> Upload file</label>
+            <input type="file" id="logFileInput" accept=".csv,.log,.txt" hidden>
+            <span id="fileName" class="muted">No file selected</span>
+            <button id="filterAnomaliesButton" class="btn primary" disabled>Find anomalies</button>
+            <span id="spinner" class="spinner" hidden></span>
+            <button id="clearChat" class="btn" onclick="clearChat()">Clear history</button>
+            <a class="btn" href="{% url 'user_logout' %}">Log out</a>
         </div>
-        <div class="chat-messages" id="chatMessages">
-            {% if logs %}
-                <div class="message bot">
-                    <span class="text">{{ logs|join:', \n ' }}</span>
-                </div>
-            {% endif %}
-            {% if message %}
-                <div class="message bot">
-                    <span class="text">{{ message }}</span>
-                </div>
-            {% endif %}
-        </div>
-        <div class="chat-input">
-            <input type="text" id="userInput" placeholder="Type your message here...">
-            <button onclick="sendMessage()">Send</button>
-        </div>
-        <div class="button-group">
-            <input type="file" id="csvFileInput" accept=".csv" name="Upload file">
-            <button id="spinner" class="spinner" hidden></button>
+    </header>
 
-            <button id="filterAnomaliesButton">Find anomalies</button>
-            <button id="clearChat" class="clearChat" onclick="clearChat()">Clear History</button>
-            <div class="dropdown">
-                <button class="dropbtn">Visualizations</button>
-                <div class="dropdown-content">
-                    <a onclick="visualize_bert()">BERTViz Tool</a>
-                    <a onclick="visualize_captum()">Captum Tool</a>
-                </div>
+    <main class="layout">
+        <section class="panel results" aria-label="Results">
+            <div id="emptyResults" class="empty">
+                <p><strong>Upload a log file to start</strong></p>
+                <p class="muted">CSV with one log line per row, or a plain .log file. Up to 10 HDFS blocks.</p>
             </div>
-            <button formsappId="67f1ce68cf251a000254a395"></button>
+            <div id="summary" class="summary" hidden></div>
+            <div id="blocks"></div>
+            <div id="notClassified" hidden></div>
+        </section>
 
-        </div>
-        <br><br>
-    </div>
+        <section class="panel chat" aria-label="Chat">
+            <div class="chat-messages" id="chatMessages">
+                {% if message %}
+                    <div class="message bot"><span class="text">{{ message }}</span></div>
+                {% endif %}
+            </div>
+            <div id="selectedLine" class="chip" hidden>
+                <span id="selectedLineText"></span>
+                <button class="chip-close" onclick="clearSelectedLine()" aria-label="Clear selected line">&times;</button>
+            </div>
+            <div class="chat-input">
+                <input type="text" id="userInput" placeholder="Ask about the upload or a selected line">
+                <button class="btn primary" onclick="sendMessage()">Send</button>
+            </div>
+        </section>
+    </main>
 
-    <script src="{% static 'js/home.js' %}"></script>
-    <script src="{% static 'js/upload.js' %}"></script>
-    <script src="{% static 'js/chat.js' %}"></script>
-    <script src="{% static 'js/visualize.js' %}"></script>
+    <script src="{% static 'js/upload.js' %}?v=4"></script>
+    <script src="{% static 'js/chat.js' %}?v=4"></script>
+    <script src="{% static 'js/visualize.js' %}?v=4"></script>
     <script src="https://forms.app/cdn/embed.js" type="text/javascript" async defer onload="new formsapp('67f1ce68cf251a000254a395', 'popup', {'overlay':'rgba(45,45,45,0.5)','button':{'color':'#fc9a22', 'textColor': '#ffffff', 'text':'Feedback', 'padding': '0'},'width':'70vw','height':'90vh','openingAnimation':{'entrance':'animate__fadeIn','exit':'animate__fadeOut'}}, 'https://0uvzsbsa.forms.app');"></script>
 </body>
 </html>

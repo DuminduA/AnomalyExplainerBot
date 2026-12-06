@@ -1,3 +1,24 @@
+let selectedPairId = null;
+
+function selectLine(block, pair, row, askQuestion) {
+    selectedPairId = pair.id;
+    document.querySelectorAll('.line-row.selected').forEach(r => r.classList.remove('selected'));
+    row.classList.add('selected');
+    document.getElementById('selectedLineText').textContent = `Explaining: ${block.block_id} · ${pair.log}`;
+    document.getElementById('selectedLine').hidden = false;
+    if (askQuestion) {
+        const input = document.getElementById('userInput');
+        input.value = pair.pred === 1 ? 'Why is this line an anomaly?' : 'Why is this line normal?';
+        input.focus();
+    }
+}
+
+function clearSelectedLine() {
+    selectedPairId = null;
+    document.querySelectorAll('.line-row.selected').forEach(r => r.classList.remove('selected'));
+    document.getElementById('selectedLine').hidden = true;
+}
+
 function addMessage(text, sender) {
     const chatMessages = document.getElementById('chatMessages');
     const messageDiv = document.createElement('div');
@@ -42,6 +63,7 @@ async function clearChat() {
         });
 
         const data = await response.json();
+        document.getElementById('chatMessages').replaceChildren();
         return data.bot_message
     } catch (error) {
         console.error("Error deleting history:", error);
@@ -54,7 +76,10 @@ async function getBotResponse(message) {
         const response = await fetch('/api/chat/chat-with-gpt/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken() },
-            body: JSON.stringify(message)
+            body: JSON.stringify({
+                message: message,
+                pair_id: selectedPairId
+            })
         });
 
         const data = await response.json();
