@@ -1,7 +1,8 @@
 from datetime import datetime
 
 import torch
-from mongoengine import Document, ListField, StringField, IntField, DateTimeField, DynamicField, FloatField
+import numpy as np
+from mongoengine import Document, ListField, StringField, IntField, DateTimeField, DynamicField, FloatField, BinaryField
 
 
 class AnomalyFinderId(Document):
@@ -11,18 +12,17 @@ class AnomalyFinderId(Document):
     user = StringField()
 
 
-class BertvizAttentionData(Document):
-    tokens = ListField(StringField())
-    attn = DynamicField()
-    date = DateTimeField(default=datetime.now())
-    anomaly_finder_id = StringField()
-
-
 class CaptumAttentionData(Document):
     """Cached Captum (Layer Integrated Gradients) result for one log line of an analysis."""
     anomaly_finder_id = StringField()
+    block_id = StringField()
     log = StringField()
     tokens = ListField(StringField())
+    raw_tokens = ListField(StringField())   # tokenizer tokens with the word-start marker, for merging into words
+    segments = ListField(StringField())     # 'special' / 'line' / 'context' per token
+    target = StringField(default="probability")   # what was attributed: 'logit_diff' (current) or 'probability' (old)
+    output_diff = FloatField()              # F(input) - F(baseline), the total the attributions should add up to
+    line_share = FloatField()               # share of the absolute attribution that falls on the line
     attributions = ListField(FloatField())  # normalised attribution per token
     delta = FloatField()                    # convergence delta of the integration
     pred_class = IntField()
@@ -31,20 +31,29 @@ class CaptumAttentionData(Document):
 
 
 class ModelAttentions(Document):
-    attentions = ListField(ListField(ListField(ListField(ListField(FloatField()))))) # [layer][head][seq_len][seq_len]
-    input_ids = ListField(IntField())
-    log = StringField()
+    """
+    Classification of one distinct (block, masked message) pair of an upload, with what the
+    explanations need. Attention is stored reduced to the line tokens and the context tokens
+    the line attends to most, as float16, because the full matrices of a pair do not fit in
+    one MongoDB document.
+    """
     anomaly_finder_id = StringField()
+    block_id = StringField()
+    log = StringField()                      # masked log message (the line part of the pair)
+    summary = StringField()                  # block summary (the context part of the pair)
+    line_indices = ListField(IntField())     # positions in the upload that carry this message in this block
+    prob = FloatField()
+    pred = IntField()
+    threshold = FloatField()
+    input_ids = ListField(IntField())        # full pair, for recomputing attributions
+    tokens = ListField(StringField())        # kept tokens (reduced view)
+    segments = ListField(StringField())      # 'special' / 'line' / 'context' per kept token
+    attn_shape = ListField(IntField())       # [layers, heads, kept, kept]
+    attn_f16 = BinaryField()
+    attention_report = StringField()         # computed from the full attention at classification
     created_at = DateTimeField(default=datetime.now)
 
     def get_attention_tensors(self):
-        """
-        Convert nested lists back to tuple of torch.Tensors for visualization with BertViz.
-        Returns:
-            Tuple[torch.Tensor]: A tuple of attention tensors (one per layer)
-        """
-        return tuple(torch.tensor(layer) for layer in self.attentions)
-
-
-
-
+        """Tuple of [1, heads, kept, kept] tensors, one per layer, as BertViz expects."""
+        arr = np.frombuffer(self.attn_f16, dtype=np.float16).reshape(self.attn_shape).astype(np.float32)
+        return tuple(torch.from_numpy(arr[l]).unsqueeze(0) for l in range(arr.shape[0]))
