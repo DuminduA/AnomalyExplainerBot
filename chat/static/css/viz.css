@@ -1,0 +1,28 @@
+.viz-page { padding: 16px 24px; max-width: 1400px; margin: 0 auto; overflow-x: hidden; }
+.viz-page .panel { overflow: visible; }
+.viz-page .panel { margin-bottom: 14px; }
+.viz-page h3 { margin: 0 0 6px; font-size: 16px; font-weight: 600; }
+.viz-nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.viz-nav .nav-buttons { margin-left: auto; display: flex; gap: 6px; }
+.viz-line { font-family: Menlo, Consolas, monospace; font-size: 14px; margin: 10px 0 6px; word-break: break-word; }
+.viz-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.tag { font-size: 12px; background: #f0efea; border-radius: 6px; padding: 2px 8px; font-family: Menlo, Consolas, monospace; }
+.viz-links { font-size: 13px; display: flex; gap: 16px; flex-wrap: wrap; margin: 0 0 12px; }
+.viz-links a { color: #0b5cad; }
+.viz-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 14px; }
+@media (max-width: 1000px) { .viz-grid { grid-template-columns: 1fr; } }
+.viz-widget { overflow-x: auto; }
+.report { white-space: pre-wrap; font-size: 12px; background: #f7f6f2; border-radius: 8px; padding: 8px 10px; margin: 0; }
+.share-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; background: #eee; margin: 6px 0; }
+.share-line { background: #378add; }
+.share-ctx { background: #f0997b; }
+.tok-list { list-style: none; padding: 0; margin: 0 0 10px; font-size: 13px; }
+.tok-list li { padding: 2px 0; }
+.attr-legend { font-size: 12px; color: #6b6b6b; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.attr-legend .sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.attr-legend .sw.pos { background: rgba(46, 160, 67, .6); }
+.attr-legend .sw.neg { background: rgba(215, 58, 73, .6); }
+.attr-row { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 10px; padding: 8px 0; border-top: 1px solid #eee; }
+.attr-label { font-size: 12px; color: #6b6b6b; padding-top: 3px; }
+.attr-text { font-family: Menlo, Consolas, monospace; font-size: 13px; line-height: 2; word-break: break-word; }
+.attr-text .w { border-radius: 3px; padding: 1px 2px; }

@@ -1,165 +1,152 @@
-import torch.nn.functional as F
+"""
+Token attributions with Layer Integrated Gradients for (masked line, block summary) pairs.
+
+Attributions are computed on demand, the first time a pair is shown or asked about, and cached
+in CaptumAttentionData, so each pair of an upload is attributed at most once.
+"""
+import html as html_lib
+import os
+
 import torch
-from transformers import RobertaTokenizerFast, BertForSequenceClassification
-from captum.attr import visualization as viz, remove_interpretable_embedding_layer, \
-    configure_interpretable_embedding_layer
+import torch.nn.functional as F
 from captum.attr import LayerIntegratedGradients
 from django.utils.safestring import mark_safe
 
 from anomaly_detecter_model.anomaly_detection_roberta_model import AnomalyDetectionRobertaModel
-from uploader.models import UploadLog
-from visualization.models import AnomalyFinderId, CaptumAttentionData
+from explainer.attention_report import clean_token
+from visualization.models import CaptumAttentionData, ModelAttentions
 
-device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+N_STEPS = 50
+INTERNAL_BATCH_SIZE = 2     # limits memory: the backward pass of ~400-token inputs is large on a CPU
 
-model_path = 'Dumi2025/log-anomaly-detection-model-new'
+# leave CPU capacity for the web server and the database
+torch.set_num_threads(max(1, min(4, (os.cpu_count() or 2) - 1)))
 
-# load model
 model_class = AnomalyDetectionRobertaModel()
 model = model_class.model
-model.to(device)
-model.eval()
-model.zero_grad()
-
 tokenizer = model_class.tokenizer
 
 
-def predict(input_ids, attention_mask=None):
-    if input_ids.dim() == 1:
-        input_ids = input_ids.unsqueeze(0)
-        attention_mask = attention_mask.unsqueeze(0)
+TARGET = "logit_diff"
 
-    return model(input_ids=input_ids, attention_mask=attention_mask).logits
 
 def forward_func(input_ids, attention_mask=None):
-    logits = predict(input_ids, attention_mask)
-    return F.softmax(logits, dim=-1)[:, 1]
-
-def summarize_attributions(attributions):
-    attributions = attributions.sum(dim=-1).squeeze(0)
-    return attributions / torch.norm(attributions)
-
-def visualize_log_attribution_old(request):
-    log_text = UploadLog.objects.first().logs[0]
-    inputs = tokenizer(log_text, return_tensors="pt", truncation=True, padding=True)
-    input_ids = inputs["input_ids"].to(device)
-    attention_mask = inputs["attention_mask"].to(device)
-
-    tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
-
-    lig = LayerIntegratedGradients(forward_func, model.roberta.embeddings)
-
-    # Compute attributions
-    attributions, delta = lig.attribute(
-        inputs=input_ids,
-        additional_forward_args=(attention_mask,),
-        return_convergence_delta=True,
-        n_steps=50
-    )
-
-    attr_sum = summarize_attributions(attributions)
-
-    with torch.no_grad():
-        pred_class = torch.argmax(predict(input_ids, attention_mask)).item()
-        pred_prob = F.softmax(predict(input_ids, attention_mask), dim=1)[0][pred_class].item()
-
-    if isinstance(delta, torch.Tensor):
-        delta = delta.item()
-
-    text_and_pred = "Anomaly" if pred_class == 1 else "Normal"
-
-    record = viz.VisualizationDataRecord(
-        word_attributions=attr_sum,
-        pred_prob=pred_prob,
-        pred_class=text_and_pred,
-        true_class=text_and_pred,
-        attr_class=pred_class,
-        attr_score=delta,
-        raw_input_ids=tokens,
-        convergence_score=delta
-    )
-
-    print("Prediction:", "Anomaly" if pred_class == 1 else "Normal")
-    html = viz.visualize_text([record])
-    return html._repr_html_()
+    """Logit of Anomaly minus logit of Normal. Unlike the probability it does not saturate at p = 1,
+    so Integrated Gradients converges with 50 steps (small convergence delta)."""
+    logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
+    return logits[:, 1] - logits[:, 0]
 
 
-def compute_log_attribution(log_text, anomaly_finder_id):
-    """Run Layer Integrated Gradients for one log line and store the result."""
-    inputs = tokenizer(log_text, return_tensors="pt", truncation=True, padding=True)
-    input_ids = inputs["input_ids"].to(device)
-    attention_mask = inputs["attention_mask"].to(device)
+def baseline_for(input_ids):
+    """Same pair with every non-special token replaced by <pad>: keeps length and structure, removes content."""
+    special = set(tokenizer.all_special_ids)
+    return torch.tensor([[t if t in special else tokenizer.pad_token_id for t in input_ids[0].tolist()]])
 
-    tokens = tokenizer.convert_ids_to_tokens(input_ids[0])
 
-    # Attribution computation (the expensive part: 50 integration steps)
+def compute_attribution(pair):
+    """pair: a ModelAttentions record (one distinct block/message of an upload)."""
+    inputs = model_class.encode(pair.log, pair.summary)
+    input_ids, attention_mask = inputs["input_ids"], inputs["attention_mask"]
+    ids = input_ids[0].tolist()
+    tokens = tokenizer.convert_ids_to_tokens(ids)
+    segments = model_class.segments(ids)
+
     lig = LayerIntegratedGradients(forward_func, model.roberta.embeddings)
     attributions, delta = lig.attribute(
         inputs=input_ids,
+        baselines=baseline_for(input_ids),
         additional_forward_args=(attention_mask,),
         return_convergence_delta=True,
-        n_steps=50
+        n_steps=N_STEPS,
+        internal_batch_size=INTERNAL_BATCH_SIZE,
     )
+    per_token = attributions.sum(dim=-1).squeeze(0)
+    delta_val = float(delta.item() if isinstance(delta, torch.Tensor) else delta)
+    output_diff = float(per_token.sum().item()) - delta_val      # F(x) - F(x') of the forward function
+    per_token = per_token / torch.norm(per_token)
+    values = per_token.detach().tolist()
 
-    # Normalize
-    attr_sum = summarize_attributions(attributions)
-
-    # Prediction
-    with torch.no_grad():
-        logits = predict(input_ids, attention_mask)
-        pred_class = torch.argmax(logits, dim=-1).item()
-        pred_prob = torch.softmax(logits, dim=1)[0][pred_class].item()
-
-    delta_val = delta.item() if isinstance(delta, torch.Tensor) else float(delta)
+    line_abs = sum(abs(v) for v, s in zip(values, segments) if s == "line")
+    all_abs = sum(abs(v) for v, s in zip(values, segments) if s != "special")
+    line_share = line_abs / all_abs if all_abs else 0.0
 
     record = CaptumAttentionData(
-        anomaly_finder_id=anomaly_finder_id,
-        log=log_text,
-        tokens=tokens,
-        attributions=attr_sum.detach().cpu().tolist(),
+        anomaly_finder_id=pair.anomaly_finder_id,
+        block_id=pair.block_id,
+        log=pair.log,
+        tokens=[clean_token(t) for t in tokens],
+        raw_tokens=tokens,
+        segments=segments,
+        target=TARGET,
+        output_diff=output_diff,
+        attributions=values,
+        line_share=line_share,
         delta=delta_val,
-        pred_class=pred_class,
-        pred_prob=pred_prob,
+        pred_class=pair.pred,
+        pred_prob=pair.prob,
     )
     record.save()
     return record
 
 
-def _to_visualization_record(attribution):
-    label = "Anomaly" if attribution.pred_class == 1 else "Normal"
-    return viz.VisualizationDataRecord(
-        word_attributions=torch.tensor(attribution.attributions),
-        pred_prob=attribution.pred_prob,
-        pred_class=label,
-        true_class="",
-        attr_class=attribution.pred_class,
-        attr_score=attribution.delta,
-        raw_input_ids=attribution.tokens,
-        convergence_score=attribution.delta
+def get_attribution(pair):
+    cached = CaptumAttentionData.objects.filter(
+        anomaly_finder_id=pair.anomaly_finder_id, block_id=pair.block_id, log=pair.log, target=TARGET).first()
+    return cached or compute_attribution(pair)
+
+
+def words(attribution):
+    """Merge sub-word tokens into words: [(word, attribution, segment)], special tokens left out.
+    A RoBERTa token that starts with the word-start marker (or follows a special token) starts a new word."""
+    out = []
+    prev_special = True
+    for raw, value, seg in zip(attribution.raw_tokens, attribution.attributions, attribution.segments):
+        if seg == "special":
+            prev_special = True
+            continue
+        text = raw.replace("Ġ", " ").replace("Ċ", " ")
+        if prev_special or raw.startswith("Ġ") or not out or out[-1][2] != seg:
+            out.append([text.strip(), value, seg])
+        else:
+            out[-1][0] += text
+            out[-1][1] += value
+        prev_special = False
+    return [(w, v, s) for w, v, s in out if w]
+
+
+def top_tokens(attribution, k=5):
+    """The k words that push most towards Anomaly and the k that push most towards Normal."""
+    items = words(attribution)
+    pos = [x for x in sorted(items, key=lambda x: x[1], reverse=True) if x[1] > 0][:k]
+    neg = [x for x in sorted(items, key=lambda x: x[1]) if x[1] < 0][:k]
+    return pos, neg
+
+
+def _render_words(items, scale):
+    spans = []
+    for word, value, _ in items:
+        alpha = min(1.0, abs(value) / scale) * 0.75 if scale else 0
+        colour = f"rgba(46, 160, 67, {alpha:.2f})" if value > 0 else f"rgba(215, 58, 73, {alpha:.2f})"
+        spans.append(f'<span class="w" style="background:{colour}" title="{value:+.3f}">{html_lib.escape(word)}</span>')
+    return " ".join(spans)
+
+
+def render_attribution(attribution):
+    """Line and block context as two rows of words, coloured by their attribution."""
+    items = words(attribution)
+    scale = max((abs(v) for _, v, _ in items), default=0)
+    line = [x for x in items if x[2] == "line"]
+    context = [x for x in items if x[2] == "context"]
+    return mark_safe(
+        '<div class="attr-legend"><span class="sw pos"></span> towards Anomaly '
+        '<span class="sw neg"></span> towards Normal &middot; stronger colour = larger effect &middot; '
+        'hover a word for its value</div>'
+        f'<div class="attr-row"><div class="attr-label">Log line</div><div class="attr-text">{_render_words(line, scale)}</div></div>'
+        f'<div class="attr-row"><div class="attr-label">Block context</div><div class="attr-text">{_render_words(context, scale)}</div></div>'
     )
 
 
-def visualize_log_attribution(anomaly_finder_id):
-    """
-    Build the Captum page for an analysis. Attributions are computed on demand
-    the first time the page is opened and cached in CaptumAttentionData, so
-    each log line of an analysis is attributed at most once.
-    """
-    logs = UploadLog.objects.filter(anomaly_finder_id=anomaly_finder_id).first().logs
-
-    cached = {
-        entry.log: entry
-        for entry in CaptumAttentionData.objects.filter(anomaly_finder_id=anomaly_finder_id)
-    }
-
-    visualizations = []
-    for log_text in logs:
-        attribution = cached.get(log_text)
-        if attribution is None:
-            attribution = compute_log_attribution(log_text, anomaly_finder_id)
-            cached[log_text] = attribution
-        visualizations.append(_to_visualization_record(attribution))
-
-    # Combine all visualizations
-    html_output = viz.visualize_text(visualizations)
-    return mark_safe(html_output._repr_html_())
+def visualize_pair_attribution(pair):
+    """Attribution of ONE pair (computed once, then cached) and its HTML."""
+    attribution = get_attribution(pair)
+    return attribution, render_attribution(attribution)
