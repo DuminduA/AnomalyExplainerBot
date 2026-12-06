@@ -7,3 +7,12 @@ __pycache__/
 *.pyo
 django.log
 .ipynb_checkpoints
+
+# IDE / editor / OS files
+.claude/
+.vscode/
+.DS_Store
+
+# Run logs and large exploration outputs (not source)
+logs/
+notebooks/Restart/explore/
