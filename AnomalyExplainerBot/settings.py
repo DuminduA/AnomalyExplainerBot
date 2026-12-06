@@ -226,3 +226,10 @@ LANGSMITH_PROJECT="log-anomaly-detection-langsmith"
 
 from mongoengine import connect
 connect('anomaly-bot-db', host='localhost', port=27017)
+
+# Block-context anomaly detection model (line + block summary pairs)
+ANOMALY_MODEL_REPO = os.environ.get("ANOMALY_MODEL_REPO", "Dumi2025/hdfs-line-anomaly-roberta-base-lr2e-5")
+ANOMALY_MODEL_MAX_LENGTH = int(os.environ.get("ANOMALY_MODEL_MAX_LENGTH", 376))  # max_length_used in the training run card
+MAX_BLOCKS_PER_UPLOAD = int(os.environ.get("MAX_BLOCKS_PER_UPLOAD", 10))
+ATTENTION_VIEW_CONTEXT_TOKENS = int(os.environ.get("ATTENTION_VIEW_CONTEXT_TOKENS", 30))
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o")
