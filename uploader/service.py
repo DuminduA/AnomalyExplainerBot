@@ -40,7 +40,7 @@ class FileUploaderService:
         line_prob = [-1.0] * n
         block_results, pairs = [], []
 
-        for block in parsed.blocks.values():
+        for number, block in enumerate(parsed.blocks.values(), start=1):
             summary = block.summary
             positions = {}
             for idx, msg in zip(block.line_indices, block.messages):
@@ -49,7 +49,7 @@ class FileUploaderService:
             block_probs = {}
             for msg, idxs in positions.items():
                 result = model.classify_pair(msg, summary, with_attention=True)
-                record = self._save_pair(anomaly_finder.uid, block.block_id, msg, summary, idxs, result)
+                record = self._save_pair(anomaly_finder.uid, block.block_id, number, msg, summary, idxs, result)
                 pairs.append({"id": str(record.id), "block_id": block.block_id, "log": msg,
                               "prob": round(result["prob"], 4), "pred": result["pred"], "n_lines": len(idxs)})
                 block_probs[msg] = result["prob"]
@@ -59,6 +59,7 @@ class FileUploaderService:
             flagged = [m for m, p in block_probs.items() if p >= model.threshold]
             block_results.append({
                 "block_id": block.block_id,
+                "block_number": number,
                 "n_lines": len(block.line_indices),
                 "summary": summary,
                 "flagged_messages": flagged,
@@ -78,7 +79,7 @@ class FileUploaderService:
 
         return parsed, line_prob, predicted, status, block_results, pairs
 
-    def _save_pair(self, anomaly_finder_id, block_id, msg, summary, line_indices, result):
+    def _save_pair(self, anomaly_finder_id, block_id, block_number, msg, summary, line_indices, result):
         model = self.anomaly_detect_model_class
         input_ids = result["input_ids"]
         tokens = model.tokenizer.convert_ids_to_tokens(input_ids)
@@ -91,6 +92,7 @@ class FileUploaderService:
         return ModelAttentions(
             anomaly_finder_id=anomaly_finder_id,
             block_id=block_id,
+            block_number=block_number,
             log=msg,
             summary=summary,
             line_indices=line_indices,
@@ -110,8 +112,10 @@ class FileUploaderService:
         explanations = self.client.get_gpt_response(anomalous) if anomalous else {}
 
         if explanations:
+            numbers = {b["block_id"]: b["block_number"] for b in block_results}
+            # block numbers, not block IDs: the history is sent to OpenAI with every chat message
             history_text = "\n\n-------------------\n\n".join(
-                f"Block {bid}:\n{text}" for bid, text in explanations.items())
+                f"Block {numbers[bid]}:\n{text}" for bid, text in explanations.items())
         else:
             history_text = "No anomalies detected."
         # Only masked text is kept in the history, because the history is sent to OpenAI with every chat message

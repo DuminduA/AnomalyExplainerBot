@@ -39,6 +39,7 @@ class ModelAttentions(Document):
     """
     anomaly_finder_id = StringField()
     block_id = StringField()
+    block_number = IntField()                # 1, 2, ... in upload order; used instead of the block ID towards OpenAI
     log = StringField()                      # masked log message (the line part of the pair)
     summary = StringField()                  # block summary (the context part of the pair)
     line_indices = ListField(IntField())     # positions in the upload that carry this message in this block
