@@ -5,9 +5,17 @@ The report condenses the full attention of the model (12 layers x 12 heads x n x
 findings that are passed to the chatbot. It is computed during classification, while the full
 matrices are still in memory. Only a reduced copy of the matrices is stored for the BertViz views.
 """
+import re
+
 import numpy as np
 
 EPS = 1e-9
+
+
+def is_word(name):
+    """True for tokens worth reporting: at least two characters and a letter or digit (not '.', ':', '/')."""
+    name = name.strip()
+    return len(name) > 1 and re.search(r"[A-Za-z0-9]", name) is not None
 
 
 def clean_token(tok):
@@ -43,7 +51,8 @@ def build_attention_report(attentions, tokens, segments, top_k=5, theta=0.3):
 
     # 1. attention received by each token, averaged over layers, heads and attending tokens
     received = attentions.mean(axis=(0, 1, 2))
-    top_tokens = sorted(S, key=lambda j: received[j], reverse=True)[:top_k]
+    reportable = [j for j in S if is_word(names[j])]      # punctuation draws attention but carries no meaning
+    top_tokens = sorted(reportable, key=lambda j: received[j], reverse=True)[:top_k]
 
     # 2. entropy of each head over the non-special tokens (low = focused head)
     sub = attentions[:, :, :, S]

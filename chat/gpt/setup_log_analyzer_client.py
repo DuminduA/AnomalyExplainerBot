@@ -33,7 +33,8 @@ class GPTAnomalyAnalyzer:
                 later be deleted (delete: BLK is added to invalidSet, Deleting block), which is normal on its own.
                 An anomaly can therefore be something present (an exception, a WARN, a redundant request) or something
                 missing (for example a block that is allocated and received but never confirmed). Compare the block with
-                this pattern and say which of the two it is.
+                this pattern and say which of the two it is. The block summary is sorted alphabetically, not in time order,
+                so do not say that one message came before or after another.
 
                 Your responses should be structured, concise, and action-oriented.
                 

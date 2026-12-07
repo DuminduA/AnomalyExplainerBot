@@ -13,7 +13,7 @@ from captum.attr import LayerIntegratedGradients
 from django.utils.safestring import mark_safe
 
 from anomaly_detecter_model.anomaly_detection_roberta_model import AnomalyDetectionRobertaModel
-from explainer.attention_report import clean_token
+from explainer.attention_report import clean_token, is_word
 from visualization.models import CaptumAttentionData, ModelAttentions
 
 N_STEPS = 50
@@ -116,7 +116,7 @@ def words(attribution):
 
 def top_tokens(attribution, k=5):
     """The k words that push most towards Anomaly and the k that push most towards Normal."""
-    items = words(attribution)
+    items = [x for x in words(attribution) if is_word(x[0])]
     pos = [x for x in sorted(items, key=lambda x: x[1], reverse=True) if x[1] > 0][:k]
     neg = [x for x in sorted(items, key=lambda x: x[1]) if x[1] < 0][:k]
     return pos, neg
