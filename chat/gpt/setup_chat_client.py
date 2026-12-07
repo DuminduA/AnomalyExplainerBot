@@ -141,30 +141,23 @@ class GPTChat:
         special token bias.
     5c. Make clear that this explains how the model reached its decision, not what caused the fault in the system.
 
-    6. From this report, extract:
-       - Which **tokens** received the most attention (by index or label)
-       - Which **layers/heads** showed significant or unusual patterns
-       - Any repeated or sharp attention behavior (e.g., high focus on IPs, URLs, action verbs)
+    5d. The block summary is sorted alphabetically, not in time order. Do not say that one message came before or
+        after another.
+    5e. Attention shows what the model looked at, not why it decided. Describe attention as a pattern, never as proof of
+        a cause. Do not read meaning into attention on punctuation or single characters.
 
-    7. Your explanation should simulate the model’s internal reasoning:
-       - "Token A attends to Token B" → suggests structural or causal linkage
-       - Highlight cross-token dependencies that suggest suspicious transitions or misbehavior
-       - If multiple heads focus on the same relationship, emphasize its importance
-
-    8. Prioritize:
-       - High-attention interactions between actions (e.g., 'Deleting', 'Receiving', 'exception'), masked fields (BLK, IP, N), or directional tokens (like ‘to’, ‘from’)
-       - Heads where attention is concentrated or context-specific
-       - Unexpected attention patterns (e.g., attention to punctuation or low-signal tokens)
-
-    9. If the anomaly type is unclear, describe what made the attention behavior stand out:
-       - Did tokens attend unusually?
-       - Were rare combinations highlighted?
-       - Were irrelevant tokens ignored?
-
-    10. Always contextualize the attention insight within the **log message**. Help the user see **why** the model focused on what it did.
+    6. From the attention report, use:
+       - the tokens that received the most attention, and whether they belong to the line or the context
+       - the most focused heads and the standout layers
+    7. Connect these to the Captum words: when attention and attributions point to the same words, say so; when they
+       disagree, rely on the attributions for what drove the decision.
+    8. Use earlier messages only to understand the question. Each question starts with the block and line it is
+       about; answer about that line.
+    9. Keep answers short and tied to the data above. Suggest troubleshooting steps only when the user asks for them.
 
     ## Output Format:
-    Return a concise technical analysis (Markdown or plain prose). Avoid alert-style formatting (🚨, **bold warnings**, etc.). The analysis should read like a thoughtful attention-driven investigation, not a diagnostic summary.
+    Return a concise technical analysis in plain prose or short Markdown, at most about 200 words unless the user asks for
+    more. Avoid alert-style formatting (🚨, **bold warnings**, etc.).
     """
 
     def __get_system_prompt(self):
@@ -206,7 +199,8 @@ class GPTChat:
     def label_query(pair, user_query):
         if pair is None:
             return user_query
-        return f"[About: {pair.block_id} · {pair.log}] {user_query}"
+        # block number, not block ID: this text is sent to OpenAI
+        return f"[About block {pair.block_number or '?'}: {pair.log}] {user_query}"
 
     @staticmethod
     def select_pair(anomaly_finder_id, pair_id=None):
@@ -234,7 +228,8 @@ class GPTChat:
         fmt = lambda items: ", ".join(f'"{t}" ({s}, {v:+.3f})' for t, v, s in items)
         label = "Anomaly" if pair.pred == 1 else "Normal"
         return (
-            f"\n       Selected log line (masked): {pair.log}\n"
+            f"\n       Block {pair.block_number or '?'} of the upload\n"
+            f"       Selected log line (masked): {pair.log}\n"
             f"       Block summary: {pair.summary}\n"
             f"       Prediction: {label}, probability of Anomaly {pair.prob:.3f}, decision threshold {pair.threshold:.2f}\n"
             f"       Line share: {attribution.line_share:.0%} of the attribution falls on the line, "
