@@ -1,113 +1,44 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>BERT Attention Visualization</title>
-    <style>
-        body {
-            font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-            background-color: #f2f4f8;
-            margin: 0;
-            padding: 20px;
-            color: #333;
-        }
-
-        h2 {
-            text-align: center;
-            color: #222;
-            margin-bottom: 30px;
-        }
-
-        label {
-            font-weight: 600;
-            display: block;
-            margin-bottom: 10px;
-            text-align: center;
-        }
-
-        #logDropdown {
-            display: block;
-            margin: 0 auto 30px auto;
-            padding: 10px;
-            width: 1200px;
-            max-width: 90%;
-            border: 1px solid #ccc;
-            border-radius: 8px;
-            background-color: #fff;
-            font-size: 16px;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        }
-
-        .pair-container {
-            display: none;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 20px;
-            padding: 0 20px;
-            margin-bottom: 40px;
-        }
-
-        .pair-container.show {
-            display: flex;
-        }
-
-        .graph-item,
-        .mv-item {
-            flex: 1 1 48%;
-            background: #ffffff;
-            padding: 16px;
-            border-radius: 12px;
-            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
-            transition: opacity 0.3s ease-in-out;
-        }
-
-        @media (max-width: 768px) {
-            .graph-item,
-            .mv-item {
-                flex: 1 1 100%;
-            }
-
-            #logDropdown {
-                width: 100%;
-            }
-        }
-    </style>
+    <title>Attention for one log line</title>
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/viz.css' %}?v=4">
 </head>
-<body>
+<body class="viz-page">
+{% if error %}
+    <div class="panel empty"><p>{{ error }}</p><a class="btn" href="/">Back to results</a></div>
+{% else %}
+    {% include "visualizations/partials/pair_header.html" %}
+    <p class="viz-links"><a href="/captum-visualization/?pair={{ pair.id }}" target="_blank">Open Captum for this line &rarr;</a>
+       <span class="muted">Showing {{ n_line }} line tokens and {{ n_ctx_shown }} of {{ n_ctx_total }} context tokens (the ones the line attends to most).</span></p>
 
-    <h2>BERT Attention Visualization</h2>
+    <div class="viz-grid">
+        <section class="panel">
+            <h3>Head view <span class="muted">(opens on layer {{ standout_layers.0|default:0 }}, the most focused layer)</span></h3>
+            <p class="muted">Line tokens are sentence A, context tokens sentence B. Hover a token to see where it looks; thicker lines mean more attention.
+               Click the coloured squares to show or hide heads, and change the layer at the top.</p>
+            <div class="viz-widget">{{ head_view|safe }}</div>
+        </section>
+        <aside class="panel">
+            <h3>Attention report</h3>
+            <pre class="report">{{ report }}</pre>
+            <p class="muted">This is the summary the chatbot receives for this line.</p>
+        </aside>
+    </div>
 
-    <label for="logDropdown"><strong>Anomaly Logs:</strong></label>
-    <select id="logDropdown" onchange="updateLogDisplay()">
-        <option selected disabled>Select a log</option>
-        {% for log in logs %}
-            <option value="{{ forloop.counter0 }}">{{ log }}</option>
-        {% endfor %}
-    </select>
-
-    {% for pair in paired_data %}
-        <div class="pair-container" id="pair_{{ forloop.counter0 }}">
-            <div class="graph-item">
-                {{ pair.graph|safe }}
-            </div>
-            <div class="mv-item">
-                {{ pair.mv|safe }}
-            </div>
-        </div>
-    {% endfor %}
-
-    <script>
-        function updateLogDisplay() {
-            const index = document.getElementById("logDropdown").value;
-
-            document.querySelectorAll(".pair-container").forEach(el => {
-                el.classList.remove("show");
-            });
-
-            const selectedPair = document.getElementById("pair_" + index);
-            if (selectedPair) selectedPair.classList.add("show");
-        }
-    </script>
-
+    <section class="panel">
+        <h3>Model view
+            {% if all_layers %}<span class="muted">(all 12 layers)</span>
+            {% else %}<span class="muted">(standout layers {{ standout_layers|join:", " }})</span>{% endif %}
+        </h3>
+        <p class="muted">One small picture per attention head; click a picture to enlarge it.
+            {% if all_layers %}<a href="?pair={{ pair.id }}">Show only the standout layers</a>
+            {% else %}<a href="?pair={{ pair.id }}&layers=all">Show all 12 layers (slower)</a>{% endif %}</p>
+        <div class="viz-widget">{{ model_view|safe }}</div>
+    </section>
+{% endif %}
 </body>
 </html>

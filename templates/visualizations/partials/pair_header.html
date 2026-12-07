@@ -1,0 +1,16 @@
+<header class="viz-header panel">
+    <div class="viz-nav">
+        <a class="btn small" href="/">&larr; Back to results</a>
+        <span class="muted">Line {{ position }} of {{ total }} in this block</span>
+        <span class="nav-buttons">
+            {% if prev_id %}<a class="btn small" href="?pair={{ prev_id }}">&lsaquo; Previous line</a>{% endif %}
+            {% if next_id %}<a class="btn small" href="?pair={{ next_id }}">Next line &rsaquo;</a>{% endif %}
+        </span>
+    </div>
+    <div class="viz-line">{{ pair.log }}</div>
+    <div class="viz-tags">
+        <span class="tag">{{ pair.block_id }}</span>
+        <span class="badge {% if pair.pred == 1 %}anomaly{% else %}normal{% endif %}">{{ label }} &middot; p = {{ pair.prob|floatformat:3 }}</span>
+        <span class="tag">{{ pair.line_indices|length }} line(s) in the upload</span>
+    </div>
+</header>

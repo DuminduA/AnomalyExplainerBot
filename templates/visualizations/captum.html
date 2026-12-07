@@ -1,79 +1,46 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Captum Feature Visualization</title>
-    <style>
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 1rem;
-    font-family: 'Segoe UI', sans-serif;
-    font-size: 14px;
-  }
-
-  th, td {
-    text-align: left;
-    padding: 10px;
-    border-bottom: 1px solid #ddd;
-  }
-
-  th {
-    background-color: #f8f9fa;
-    font-weight: bold;
-  }
-
-  mark {
-    padding: 2px 4px;
-    border-radius: 4px;
-    line-height: 1.5;
-    margin: 1px;
-    display: inline-block;
-  }
-
-  .legend {
-    margin-top: 10px;
-    padding-top: 5px;
-    border-top: 2px solid #ccc;
-    font-weight: bold;
-    display: flex;
-    gap: 20px;
-    align-items: center;
-  }
-
-  .legend span {
-    width: 12px;
-    height: 12px;
-    display: inline-block;
-    border-radius: 3px;
-    margin-right: 6px;
-    border: 1px solid #aaa;
-  }
-
-  h2 {
-    text-align: center;
-    color: #222;
-    margin-bottom: 30px;
-    }
-
-      body {
-        font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-        background-color: #f2f4f8;
-        margin: 0;
-        padding: 20px;
-        color: #333;
-    }
-
-</style>
+    <title>Token attributions for one log line</title>
+    <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/viz.css' %}?v=4">
 </head>
-<body>
+<body class="viz-page">
+{% if error %}
+    <div class="panel empty"><p>{{ error }}</p><a class="btn" href="/">Back to results</a></div>
+{% else %}
+    {% include "visualizations/partials/pair_header.html" %}
+    <p class="viz-links"><a href="/bert-visualization/?pair={{ pair.id }}" target="_blank">Open BertViz for this line &rarr;</a></p>
 
-    <h2>Captum Feature Visualization</h2>
+    <section class="panel">
+        <h3>Where the decision came from</h3>
+        <div class="share-bar" role="img" aria-label="{{ line_share_pct }}% from the line, {{ context_share_pct }}% from the block context">
+            <span class="share-line" style="width: {{ line_share_pct }}%"></span>
+            <span class="share-ctx" style="width: {{ context_share_pct }}%"></span>
+        </div>
+        <p><strong>{{ line_share_pct }}%</strong> of the attribution falls on the log line and
+           <strong>{{ context_share_pct }}%</strong> on its block context.</p>
+    </section>
 
-    <div>
-        {{ html| safe }}
+    <div class="viz-grid">
+        <section class="panel">
+            <h3>Word attributions <span class="muted">(Layer Integrated Gradients, 50 steps)</span></h3>
+            <p class="muted">Each word's contribution to the score of Anomaly versus Normal (the logit difference, {{ output_diff|floatformat:2 }} above the empty baseline).
+               {% if rel_error is not None %}The attributions add up to this difference within {{ rel_error|floatformat:1 }}%
+               (convergence delta {{ attribution.delta|floatformat:3 }}).{% endif %}</p>
+            <div class="attr">{{ captum_html }}</div>
+        </section>
+        <aside class="panel">
+            <h3>Strongest words</h3>
+            <p class="muted">Towards Anomaly</p>
+            <ul class="tok-list">{% for t, v, s in towards_anomaly %}<li><code>{{ t }}</code> <span class="muted">{{ s }} {{ v|floatformat:3 }}</span></li>{% endfor %}</ul>
+            <p class="muted">Towards Normal</p>
+            <ul class="tok-list">{% for t, v, s in towards_normal %}<li><code>{{ t }}</code> <span class="muted">{{ s }} {{ v|floatformat:3 }}</span></li>{% endfor %}</ul>
+            <p class="muted">The chatbot receives these words and the line share.</p>
+        </aside>
     </div>
-
+{% endif %}
 </body>
 </html>

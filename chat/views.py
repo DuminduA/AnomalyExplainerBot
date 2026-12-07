@@ -16,14 +16,18 @@ class ChatBotViewSet(viewsets.ViewSet):
     @action(detail=False, methods=['post'], name="chat-with-gpt", url_path="chat-with-gpt")
     def get_response(self, request):
         try:
-            user_message = request.data
+            data = request.data
+            if isinstance(data, dict):
+                user_message, pair_id = data.get("message", ""), data.get("pair_id")
+            else:
+                user_message, pair_id = data, None
             conversation_history = request.session.get("chat_history", [])
 
             anomaly_finder_id = request.session.get("anomaly_finder_id")
 
-            response = self.client.get_gpt_response(user_message, conversation_history, anomaly_finder_id)
+            response, labeled_query = self.client.get_gpt_response(user_message, conversation_history, anomaly_finder_id, pair_id)
 
-            conversation_history.append({"role": "user", "content": user_message})
+            conversation_history.append({"role": "user", "content": labeled_query})
             conversation_history.append({"role": "bot", "content": response.content})
             request.session['chat_history'] = conversation_history
 

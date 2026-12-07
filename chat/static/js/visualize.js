@@ -1,7 +1,3 @@
-async function visualize_bert(){
-  window.open('bert-visualization', '_blank');
-}
-
-async function visualize_captum(){
-  window.open('captum-visualization', '_blank');
+function openVisualization(page, pairId) {
+    window.open('/' + page + '/?pair=' + encodeURIComponent(pairId), '_blank');
 }
