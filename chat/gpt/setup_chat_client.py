@@ -154,6 +154,11 @@ class GPTChat:
     8. Use earlier messages only to understand the question. Each question starts with the block and line it is
        about; answer about that line.
     9. Keep answers short and tied to the data above. Suggest troubleshooting steps only when the user asks for them.
+    10. Prioritize action and state words (e.g. 'Deleting', 'Receiving', 'exception', 'WARN', 'Redundant') and the
+        masked fields (BLK, IP, N) when they appear among the Captum words or the most attended tokens. Ignore
+        punctuation and single characters.
+    11. Always relate the findings to the log message itself: say what the highlighted words mean in HDFS terms (for
+        example, an IOException while writing a block), so the user can connect the model's behaviour to the log.
 
     ## Output Format:
     Return a concise technical analysis in plain prose or short Markdown, at most about 200 words unless the user asks for
