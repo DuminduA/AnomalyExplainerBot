@@ -1,0 +1,100 @@
+081110 014132 31 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/randtxt/_temporary/_task_200811092030_0003_m_000402_0/part-00402. blk_691196591292394
+081110 014132 4522 INFO dfs.DataNode$DataXceiver: Receiving block blk_691196591292394 src: /10.251.123.33:54317 dest: /10.251.123.33:50010
+081110 014132 5867 INFO dfs.DataNode$DataXceiver: Receiving block blk_691196591292394 src: /10.251.123.33:44728 dest: /10.251.123.33:50010
+081110 014135 4522 INFO dfs.DataNode$DataXceiver: writeBlock blk_691196591292394 received exception java.io.IOException: Could not read from stream
+081110 110402 34 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand/_temporary/_task_200811101024_0001_m_001080_0/part-01080. blk_7885143286898084391
+081110 110402 9592 INFO dfs.DataNode$DataXceiver: Receiving block blk_7885143286898084391 src: /10.251.38.197:51310 dest: /10.251.38.197:50010
+081110 110403 9543 INFO dfs.DataNode$DataXceiver: Receiving block blk_7885143286898084391 src: /10.251.199.225:33521 dest: /10.251.199.225:50010
+081110 110403 9664 INFO dfs.DataNode$DataXceiver: Receiving block blk_7885143286898084391 src: /10.251.38.197:59775 dest: /10.251.38.197:50010
+081110 110450 26 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.38.197:50010 is added to blk_7885143286898084391 size 67108864
+081110 110450 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.199.225:50010 is added to blk_7885143286898084391 size 67108864
+081110 110450 29 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.250.19.227:50010 is added to blk_7885143286898084391 size 67108864
+081110 110450 9544 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_7885143286898084391 terminating
+081110 110450 9544 INFO dfs.DataNode$PacketResponder: Received block blk_7885143286898084391 of size 67108864 from /10.251.199.225
+081110 110450 9666 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_7885143286898084391 terminating
+081110 110450 9666 INFO dfs.DataNode$PacketResponder: Received block blk_7885143286898084391 of size 67108864 from /10.251.38.197
+081110 110451 9595 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_7885143286898084391 terminating
+081110 110451 9595 INFO dfs.DataNode$PacketResponder: Received block blk_7885143286898084391 of size 67108864 from /10.251.38.197
+081110 132338 11901 WARN dfs.DataNode$DataXceiver: 10.251.199.225:50010:Got exception while serving blk_7885143286898084391 to /10.251.122.65:
+081110 132352 11902 INFO dfs.DataNode$DataXceiver: 10.251.199.225:50010 Served block blk_7885143286898084391 to /10.251.122.65
+081110 132403 11874 WARN dfs.DataNode$DataXceiver: 10.251.38.197:50010:Got exception while serving blk_7885143286898084391 to /10.251.199.150:
+081110 210151 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7885143286898084391 is added to invalidSet of 10.250.19.227:50010
+081110 210151 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7885143286898084391 is added to invalidSet of 10.251.199.225:50010
+081110 210151 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_7885143286898084391 is added to invalidSet of 10.251.38.197:50010
+081110 210549 19 INFO dfs.FSDataset: Deleting block blk_7885143286898084391 file /mnt/hadoop/dfs/data/current/subdir5/blk_7885143286898084391
+081110 210643 19 INFO dfs.FSDataset: Deleting block blk_7885143286898084391 file /mnt/hadoop/dfs/data/current/subdir29/blk_7885143286898084391
+081110 211053 19 INFO dfs.FSDataset: Deleting block blk_7885143286898084391 file /mnt/hadoop/dfs/data/current/subdir17/blk_7885143286898084391
+081111 051517 20724 INFO dfs.DataNode$DataXceiver: Receiving block blk_-8334777599860708954 src: /10.251.194.147:55871 dest: /10.251.194.147:50010
+081111 051517 20808 INFO dfs.DataNode$DataXceiver: Receiving block blk_-8334777599860708954 src: /10.251.194.147:48299 dest: /10.251.194.147:50010
+081111 051517 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand5/_temporary/_task_200811101024_0011_m_000866_0/part-00866. blk_-8334777599860708954
+081111 051518 20592 INFO dfs.DataNode$DataXceiver: Receiving block blk_-8334777599860708954 src: /10.250.7.230:49314 dest: /10.250.7.230:50010
+081111 051559 20593 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_-8334777599860708954 terminating
+081111 051559 20593 INFO dfs.DataNode$PacketResponder: Received block blk_-8334777599860708954 of size 67108864 from /10.250.7.230
+081111 051559 20725 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_-8334777599860708954 terminating
+081111 051559 20725 INFO dfs.DataNode$PacketResponder: Received block blk_-8334777599860708954 of size 67108864 from /10.251.194.147
+081111 051559 20810 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_-8334777599860708954 terminating
+081111 051559 20810 INFO dfs.DataNode$PacketResponder: Received block blk_-8334777599860708954 of size 67108864 from /10.251.194.147
+081111 051559 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.106.214:50010 is added to blk_-8334777599860708954 size 67108864
+081111 051559 33 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.250.7.230:50010 is added to blk_-8334777599860708954 size 67108864
+081111 051602 29 WARN dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: Redundant addStoredBlock request received for blk_-8334777599860708954 on 10.251.194.147:50010 size 67108864
+081111 051602 34 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.194.147:50010 is added to blk_-8334777599860708954 size 67108864
+081111 061454 22122 INFO dfs.DataNode$DataXceiver: Receiving block blk_5023638450367348379 src: /10.251.71.193:38645 dest: /10.251.71.193:50010
+081111 061454 33 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/randtxt5/_temporary/_task_200811101024_0012_m_000983_0/part-00983. blk_5023638450367348379
+081111 073431 22994 INFO dfs.DataNode$DataXceiver: Receiving block blk_-7824696965510803928 src: /10.251.215.192:43391 dest: /10.251.215.192:50010
+081111 073431 23411 INFO dfs.DataNode$DataXceiver: Receiving block blk_-7824696965510803928 src: /10.251.215.192:54204 dest: /10.251.215.192:50010
+081111 073431 29 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand6/_temporary/_task_200811101024_0013_m_001226_0/part-01226. blk_-7824696965510803928
+081111 073432 23572 INFO dfs.DataNode$DataXceiver: Receiving block blk_-7824696965510803928 src: /10.251.75.228:47220 dest: /10.251.75.228:50010
+081111 073517 22995 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_-7824696965510803928 terminating
+081111 073517 22995 INFO dfs.DataNode$PacketResponder: Received block blk_-7824696965510803928 of size 67108864 from /10.251.215.192
+081111 073518 23412 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_-7824696965510803928 terminating
+081111 073518 23412 INFO dfs.DataNode$PacketResponder: Received block blk_-7824696965510803928 of size 67108864 from /10.251.215.192
+081111 073518 23573 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_-7824696965510803928 terminating
+081111 073518 23573 INFO dfs.DataNode$PacketResponder: Received block blk_-7824696965510803928 of size 67108864 from /10.251.75.228
+081111 073518 26 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.75.228:50010 is added to blk_-7824696965510803928 size 67108864
+081111 073518 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.215.192:50010 is added to blk_-7824696965510803928 size 67108864
+081111 073518 30 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.110.68:50010 is added to blk_-7824696965510803928 size 67108864
+081111 074213 23461 INFO dfs.DataNode$DataXceiver: Receiving block blk_6097169674824377848 src: /10.251.42.207:60988 dest: /10.251.42.207:50010
+081111 074213 32 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand6/_temporary/_task_200811101024_0013_m_001881_0/part-01881. blk_6097169674824377848
+081111 074214 23324 INFO dfs.DataNode$DataXceiver: Receiving block blk_6097169674824377848 src: /10.251.42.207:40506 dest: /10.251.42.207:50010
+081111 074214 23665 INFO dfs.DataNode$DataXceiver: Receiving block blk_6097169674824377848 src: /10.251.203.149:54063 dest: /10.251.203.149:50010
+081111 074243 23325 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_6097169674824377848 terminating
+081111 074243 23325 INFO dfs.DataNode$PacketResponder: Received block blk_6097169674824377848 of size 67108864 from /10.251.42.207
+081111 074243 23462 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_6097169674824377848 terminating
+081111 074243 23462 INFO dfs.DataNode$PacketResponder: Received block blk_6097169674824377848 of size 67108864 from /10.251.42.207
+081111 074243 23666 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_6097169674824377848 terminating
+081111 074243 23666 INFO dfs.DataNode$PacketResponder: Received block blk_6097169674824377848 of size 67108864 from /10.251.203.149
+081111 074243 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.127.47:50010 is added to blk_6097169674824377848 size 67108864
+081111 074243 29 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.203.149:50010 is added to blk_6097169674824377848 size 67108864
+081111 074243 30 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.42.207:50010 is added to blk_6097169674824377848 size 67108864
+081111 075626 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-8334777599860708954 is added to invalidSet of 10.250.7.230:50010
+081111 075626 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-8334777599860708954 is added to invalidSet of 10.251.106.214:50010
+081111 075626 28 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-8334777599860708954 is added to invalidSet of 10.251.194.147:50010
+081111 075730 19 INFO dfs.FSDataset: Deleting block blk_-8334777599860708954 file /mnt/hadoop/dfs/data/current/subdir31/blk_-8334777599860708954
+081111 075748 19 INFO dfs.FSDataset: Deleting block blk_-8334777599860708954 file /mnt/hadoop/dfs/data/current/subdir15/blk_-8334777599860708954
+081111 075800 19 INFO dfs.FSDataset: Deleting block blk_-8334777599860708954 file /mnt/hadoop/dfs/data/current/subdir29/blk_-8334777599860708954
+081111 085747 24805 INFO dfs.DataNode$DataXceiver: Receiving block blk_-2916232210990791340 src: /10.251.73.220:38591 dest: /10.251.73.220:50010
+081111 085747 24806 INFO dfs.DataNode$PacketResponder: PacketResponder 2 for block blk_-2916232210990791340 terminating
+081111 085747 24806 INFO dfs.DataNode$PacketResponder: Received block blk_-2916232210990791340 of size 3548653 from /10.251.73.220
+081111 085747 24921 INFO dfs.DataNode$DataXceiver: Receiving block blk_-2916232210990791340 src: /10.251.67.225:38591 dest: /10.251.67.225:50010
+081111 085747 24922 INFO dfs.DataNode$PacketResponder: PacketResponder 0 for block blk_-2916232210990791340 terminating
+081111 085747 24922 INFO dfs.DataNode$PacketResponder: Received block blk_-2916232210990791340 of size 3548653 from /10.251.67.225
+081111 085747 25204 INFO dfs.DataNode$DataXceiver: Receiving block blk_-2916232210990791340 src: /10.251.73.220:43477 dest: /10.251.73.220:50010
+081111 085747 25205 INFO dfs.DataNode$PacketResponder: PacketResponder 1 for block blk_-2916232210990791340 terminating
+081111 085747 25205 INFO dfs.DataNode$PacketResponder: Received block blk_-2916232210990791340 of size 3548653 from /10.251.73.220
+081111 085747 26 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.73.220:50010 is added to blk_-2916232210990791340 size 3548653
+081111 085747 31 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.251.67.225:50010 is added to blk_-2916232210990791340 size 3548653
+081111 085747 31 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/rand7/_temporary/_task_200811101024_0014_m_002019_0/part-02019. blk_-2916232210990791340
+081111 085747 33 INFO dfs.FSNamesystem: BLOCK* NameSystem.addStoredBlock: blockMap updated: 10.250.7.32:50010 is added to blk_-2916232210990791340 size 3548653
+081111 085920 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-7824696965510803928 is added to invalidSet of 10.251.110.68:50010
+081111 085920 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-7824696965510803928 is added to invalidSet of 10.251.215.192:50010
+081111 085920 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_-7824696965510803928 is added to invalidSet of 10.251.75.228:50010
+081111 085928 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_6097169674824377848 is added to invalidSet of 10.251.127.47:50010
+081111 085928 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_6097169674824377848 is added to invalidSet of 10.251.203.149:50010
+081111 085928 27 INFO dfs.FSNamesystem: BLOCK* NameSystem.delete: blk_6097169674824377848 is added to invalidSet of 10.251.42.207:50010
+081111 090001 19 INFO dfs.FSDataset: Deleting block blk_-7824696965510803928 file /mnt/hadoop/dfs/data/current/subdir28/blk_-7824696965510803928
+081111 090026 19 INFO dfs.FSDataset: Deleting block blk_-7824696965510803928 file /mnt/hadoop/dfs/data/current/subdir0/blk_-7824696965510803928
+081111 090041 19 INFO dfs.FSDataset: Deleting block blk_-7824696965510803928 file /mnt/hadoop/dfs/data/current/subdir6/blk_-7824696965510803928
+081111 090047 19 INFO dfs.FSDataset: Deleting block blk_6097169674824377848 file /mnt/hadoop/dfs/data/current/subdir28/blk_6097169674824377848
+081111 090200 19 INFO dfs.FSDataset: Deleting block blk_6097169674824377848 file /mnt/hadoop/dfs/data/current/subdir2/blk_6097169674824377848
+081111 090220 19 WARN dfs.FSDataset: Unexpected error trying to delete block blk_6097169674824377848. BlockInfo not found in volumeMap.
+081111 090255 19 INFO dfs.FSDataset: Deleting block blk_6097169674824377848 file /mnt/hadoop/dfs/data/current/subdir26/blk_6097169674824377848

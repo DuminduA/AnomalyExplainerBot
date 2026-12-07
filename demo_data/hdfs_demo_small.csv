@@ -1,0 +1,7 @@
+log
+081110 014132 31 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/randtxt/_temporary/_task_200811092030_0003_m_000402_0/part-00402. blk_691196591292394
+081110 014132 4522 INFO dfs.DataNode$DataXceiver: Receiving block blk_691196591292394 src: /10.251.123.33:54317 dest: /10.251.123.33:50010
+081110 014132 5867 INFO dfs.DataNode$DataXceiver: Receiving block blk_691196591292394 src: /10.251.123.33:44728 dest: /10.251.123.33:50010
+081110 014135 4522 INFO dfs.DataNode$DataXceiver: writeBlock blk_691196591292394 received exception java.io.IOException: Could not read from stream
+081111 061454 22122 INFO dfs.DataNode$DataXceiver: Receiving block blk_5023638450367348379 src: /10.251.71.193:38645 dest: /10.251.71.193:50010
+081111 061454 33 INFO dfs.FSNamesystem: BLOCK* NameSystem.allocateBlock: /user/root/randtxt5/_temporary/_task_200811101024_0012_m_000983_0/part-00983. blk_5023638450367348379
