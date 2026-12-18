@@ -26,7 +26,13 @@ function addMessage(text, sender) {
 
     const textSpan = document.createElement('span');
     textSpan.classList.add('text');
-    textSpan.innerText = text;
+    // Bot answers are written in Markdown by GPT-4o; render them, sanitised, when the libraries are loaded
+    if (sender === 'bot' && window.marked && window.DOMPurify) {
+        textSpan.classList.add('md');
+        textSpan.innerHTML = DOMPurify.sanitize(marked.parse(text));
+    } else {
+        textSpan.innerText = text;
+    }
 
     messageDiv.appendChild(textSpan);
     chatMessages.appendChild(messageDiv);

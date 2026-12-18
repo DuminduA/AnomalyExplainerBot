@@ -54,8 +54,12 @@ def build_attention_report(attentions, tokens, segments, top_k=5, theta=0.3):
     reportable = [j for j in S if is_word(names[j])]      # punctuation draws attention but carries no meaning
     top_tokens = sorted(reportable, key=lambda j: received[j], reverse=True)[:top_k]
 
-    # 2. entropy of each head over the non-special tokens (low = focused head)
+    # 2. entropy of each head over the non-special tokens (low = focused head).
+    # Each row is rescaled to add up to one over these tokens first. Without this, a head that puts
+    # most of its attention on <s> or </s> keeps only small values for the other tokens and gets a
+    # low entropy, so it looks focused although it is resting on a special token.
     sub = attentions[:, :, :, S]
+    sub = sub / (sub.sum(axis=-1, keepdims=True) + EPS)
     entropy = -(sub * np.log(sub + EPS)).sum(axis=-1).mean(axis=-1)        # [L, H]
     heads = sorted(((l, h, entropy[l, h]) for l in range(L) for h in range(H)), key=lambda x: x[2])[:top_k]
 

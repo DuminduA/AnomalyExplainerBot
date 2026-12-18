@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <title>Token attributions for one log line</title>
     <link rel="stylesheet" href="{% static 'css/layout.css' %}?v=4">
-    <link rel="stylesheet" href="{% static 'css/viz.css' %}?v=4">
+    <link rel="stylesheet" href="{% static 'css/viz.css' %}?v=5">
 </head>
 <body class="viz-page">
 {% if error %}
@@ -20,13 +20,13 @@
             <span class="share-line" style="width: {{ line_share_pct }}%"></span>
             <span class="share-ctx" style="width: {{ context_share_pct }}%"></span>
         </div>
-        <p><strong>{{ line_share_pct }}%</strong> of the attribution falls on the log line and
+        <p><strong>{{ line_share_pct }}%</strong> of the attribution falls on the log line (line contribution) and
            <strong>{{ context_share_pct }}%</strong> on its block context.</p>
     </section>
 
     <div class="viz-grid">
         <section class="panel">
-            <h3>Word attributions <span class="muted">(Layer Integrated Gradients, 50 steps)</span></h3>
+            <h3>Word attributions <span class="muted">(Layer Integrated Gradients, {{ attribution.n_steps }} steps)</span></h3>
             <p class="muted">Each word's contribution to the score of Anomaly versus Normal (the logit difference, {{ output_diff|floatformat:2 }} above the empty baseline).
                {% if rel_error is not None %}The attributions add up to this difference within {{ rel_error|floatformat:1 }}%
                (convergence delta {{ attribution.delta|floatformat:3 }}).{% endif %}</p>
@@ -38,7 +38,7 @@
             <ul class="tok-list">{% for t, v, s in towards_anomaly %}<li><code>{{ t }}</code> <span class="muted">{{ s }} {{ v|floatformat:3 }}</span></li>{% endfor %}</ul>
             <p class="muted">Towards Normal</p>
             <ul class="tok-list">{% for t, v, s in towards_normal %}<li><code>{{ t }}</code> <span class="muted">{{ s }} {{ v|floatformat:3 }}</span></li>{% endfor %}</ul>
-            <p class="muted">The chatbot receives these words and the line share.</p>
+            <p class="muted">The chatbot receives these words and the line contribution.</p>
         </aside>
     </div>
 {% endif %}

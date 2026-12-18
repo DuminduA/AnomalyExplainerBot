@@ -18,7 +18,7 @@ class UploaderViewSet(viewsets.ViewSet):
             return Response({"message": "❌ No log data provided."}, status=status.HTTP_400_BAD_REQUEST)
 
         file = request.data.get("file", "")
-        conversation_history = request.session.get("chat_history", [])
+        conversation_history = []   # a new analysis starts a new conversation (block numbers restart at 1)
         anomaly_finder = self.create_new_anomaly_finder(request.user.id, request.session.session_key)
 
         try:

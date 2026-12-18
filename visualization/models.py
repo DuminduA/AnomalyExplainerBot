@@ -21,6 +21,7 @@ class CaptumAttentionData(Document):
     raw_tokens = ListField(StringField())   # tokenizer tokens with the word-start marker, for merging into words
     segments = ListField(StringField())     # 'special' / 'line' / 'context' per token
     target = StringField(default="probability")   # what was attributed: 'logit_diff' (current) or 'probability' (old)
+    n_steps = IntField(default=50)          # Integrated Gradients steps; results with other step counts are not reused
     output_diff = FloatField()              # F(input) - F(baseline), the total the attributions should add up to
     line_share = FloatField()               # share of the absolute attribution that falls on the line
     attributions = ListField(FloatField())  # normalised attribution per token
