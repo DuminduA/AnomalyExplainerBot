@@ -43,6 +43,7 @@ document.getElementById('filterAnomaliesButton').addEventListener('click', async
             document.getElementById('chatMessages').replaceChildren();
             clearSelectedLine();
             renderResults(data);
+            if (window.loadConversations) loadConversations();   // the new analysis appears in Earlier analyses
         }
         addMessage(data.message, 'bot');
     } catch (error) {
