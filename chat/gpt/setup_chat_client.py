@@ -12,6 +12,7 @@ import langsmith
 from setup_langsmith_client import get_langsmith_client
 from visualization.models import ModelAttentions
 from explainer.captum_service import get_attribution, top_tokens
+from chat.history import trim_history
 
 langsmith.debug = True
 
@@ -197,7 +198,8 @@ class GPTChat:
             return AIMessage(content=self.no_api_key_message), user_query
 
         messages = []
-        for msg in conversation_history:
+        # only the upload context and the last few turns are sent, so the tokens per question stay bounded
+        for msg in trim_history(conversation_history, settings.CHAT_HISTORY_MAX_TURNS):
             if msg["role"] == "bot":
                 # earlier answers are assistant turns, not instructions; as system messages GPT repeated them
                 messages.append(AIMessage(content=msg["content"]))

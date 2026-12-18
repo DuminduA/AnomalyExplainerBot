@@ -233,3 +233,5 @@ ANOMALY_MODEL_MAX_LENGTH = int(os.environ.get("ANOMALY_MODEL_MAX_LENGTH", 376)) 
 MAX_BLOCKS_PER_UPLOAD = int(os.environ.get("MAX_BLOCKS_PER_UPLOAD", 10))
 ATTENTION_VIEW_CONTEXT_TOKENS = int(os.environ.get("ATTENTION_VIEW_CONTEXT_TOKENS", 30))
 OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o")
+# question/answer pairs sent to GPT-4o with each question, besides the upload context
+CHAT_HISTORY_MAX_TURNS = int(os.environ.get("CHAT_HISTORY_MAX_TURNS", 6))
