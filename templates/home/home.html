@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Log anomaly detector</title>
-    <link rel="stylesheet" type="text/css" href="{% static 'css/layout.css' %}?v=5">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/layout.css' %}?v=7">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
 </head>
 <body>
@@ -20,6 +20,7 @@
             <button id="filterAnomaliesButton" class="btn primary" disabled>Find anomalies</button>
             <span id="spinner" class="spinner" hidden></span>
             <button id="clearChat" class="btn" onclick="clearChat()">Clear history</button>
+            <button formsappId="67f1ce68cf251a000254a395"></button>
             <a class="btn" href="{% url 'user_logout' %}">Log out</a>
         </div>
     </header>
@@ -52,9 +53,11 @@
         </section>
     </main>
 
-    <script src="{% static 'js/upload.js' %}?v=5"></script>
-    <script src="{% static 'js/chat.js' %}?v=5"></script>
+    <script src="{% static 'js/upload.js' %}?v=6"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.1.6/dist/purify.min.js"></script>
+    <script src="{% static 'js/chat.js' %}?v=6"></script>
     <script src="{% static 'js/visualize.js' %}?v=5"></script>
-    <script src="https://forms.app/cdn/embed.js" type="text/javascript" async defer onload="new formsapp('67f1ce68cf251a000254a395', 'popup', {'overlay':'rgba(45,45,45,0.5)','button':{'color':'#fc9a22', 'textColor': '#ffffff', 'text':'Feedback', 'padding': '0'},'width':'70vw','height':'90vh','openingAnimation':{'entrance':'animate__fadeIn','exit':'animate__fadeOut'}}, 'https://0uvzsbsa.forms.app');"></script>
+    <script src="https://forms.app/cdn/embed.js" type="text/javascript" async defer onload="new formsapp('67f1ce68cf251a000254a395', 'popup', {'overlay':'rgba(45,45,45,0.5)','button':{'color':'#ffffff', 'textColor': '#222222', 'text':'Feedback', 'padding': '7px 12px'},'width':'70vw','height':'90vh','openingAnimation':{'entrance':'animate__fadeIn','exit':'animate__fadeOut'}}, 'https://0uvzsbsa.forms.app');"></script>
 </body>
 </html>
