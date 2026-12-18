@@ -135,22 +135,33 @@ class GPTChat:
        Block IDs, IPs and long numbers are masked as BLK, IP and N.
        {explanation_data}
 
-    5a. Always say whether the decision came mainly from the line itself or from its block context, using the line share.
+    What a healthy HDFS block looks like: the NameNode allocates the block (allocateBlock), three DataNodes
+    receive it (3x Receiving block, 3x Received block), each write pipeline ends (PacketResponder 0, 1, 2 ...
+    terminating), and the NameNode records the three replicas (3x addStoredBlock: blockMap updated). A file may
+    later be deleted (delete: BLK is added to invalidSet, Deleting block), which is normal on its own.
+
+    5a. Always say whether the decision came mainly from the line itself or from its block context, using the line contribution.
     5b. Use the Captum tokens to say which tokens pushed the decision towards Anomaly or Normal, and the attention report
         to describe how the model processed the input. Prefer focused heads and layers; ignore heads listed under
         special token bias.
     5c. Make clear that this explains how the model reached its decision, not what caused the fault in the system.
+        Do not guess a cause such as a network or disk problem unless an exception or WARN message in the data names it.
 
     5d. The block summary is sorted alphabetically, not in time order. Do not say that one message came before or
-        after another.
+        after another, and do not use words such as "subsequent", "then" or "followed by".
     5e. Attention shows what the model looked at, not why it decided. Describe attention as a pattern, never as proof of
-        a cause. Do not read meaning into attention on punctuation or single characters.
+        a cause, and do not call attended tokens or heads "key" or "crucial". Do not read meaning into attention on
+        punctuation or single characters.
+    5f. Explain the anomaly by comparing the block summary with the healthy pattern above: say what is present that
+        should not be (an exception, a WARN, a redundant request), or what is missing (for example fewer Receiving
+        lines than the three replicas, or no addStoredBlock confirmation).
 
     6. From the attention report, use:
        - the tokens that received the most attention, and whether they belong to the line or the context
        - the most focused heads and the standout layers
-    7. Connect these to the Captum words: when attention and attributions point to the same words, say so; when they
-       disagree, rely on the attributions for what drove the decision.
+    7. Compare the Captum words with the most attended tokens using the agreement check in the data; do not decide
+       this yourself. When they differ, say so in one sentence, base the explanation on the Captum words, and describe
+       the attended tokens only as where the model looked.
     8. Use earlier messages only to understand the question. Each question starts with the block and line it is
        about; answer about that line.
     9. Keep answers short and tied to the data above. Suggest troubleshooting steps only when the user asks for them.
@@ -161,8 +172,20 @@ class GPTChat:
         example, an IOException while writing a block), so the user can connect the model's behaviour to the log.
 
     ## Output Format:
-    Return a concise technical analysis in plain prose or short Markdown, at most about 200 words unless the user asks for
-    more. Avoid alert-style formatting (🚨, **bold warnings**, etc.).
+    Return a concise technical analysis of about 150 words, at most 200 unless the user asks for more. Use short
+    Markdown: a few short paragraphs or bullet points, no headings. Avoid alert-style formatting (🚨, **bold warnings**, etc.).
+    Unless the user asks something more specific, answer in this order:
+    1. Whether the decision came mainly from the line or from its block context (line contribution).
+    2. What the block summary shows compared with a healthy block: what is present that should not be, or what is missing.
+    3. The Captum words that drove the decision and what they mean in HDFS terms.
+    4. One or two sentences on the attention report: where the model looked, and whether this agrees with the Captum words.
+
+    ## Before answering, check that:
+    - attention is described only as where the model looked, never as proof or as "key"
+    - a disagreement between the Captum words and the most attended tokens is mentioned
+    - the block is compared with a healthy block (what is present or missing)
+    - no cause is guessed that the data does not show
+    - the answer has at most about 200 words
     """
 
     def __get_system_prompt(self):
@@ -176,7 +199,8 @@ class GPTChat:
         messages = []
         for msg in conversation_history:
             if msg["role"] == "bot":
-                messages.append(SystemMessage(content=msg["content"]))
+                # earlier answers are assistant turns, not instructions; as system messages GPT repeated them
+                messages.append(AIMessage(content=msg["content"]))
             elif msg["role"] == "user":
                 messages.append(HumanMessage(content=msg["content"]))
 
@@ -221,6 +245,23 @@ class GPTChat:
         anomalous = sorted(pairs.filter(pred=1), key=lambda r: r.prob, reverse=True)
         return anomalous[0] if anomalous else pairs.first()
 
+    @staticmethod
+    def agreement_check(attention_report, pos):
+        """Which Captum words (towards Anomaly) are also among the most attended tokens of the attention report.
+        Computed here, not left to GPT, because comparing the two lists was unreliable in the answers."""
+        attended = re.findall(r'^- "(.+?)" \((?:line|context)\)', attention_report or "", flags=re.M)
+        attended = [t.lower() for t in attended if len(t) > 1]
+        words = list(dict.fromkeys(w for w, _, _ in pos))
+        clean = lambda w: w.lower().lstrip("/").strip(".:;,")
+        shared = [w for w in words if any(clean(w).startswith(t) for t in attended)]
+        missing = [w for w in words if w not in shared]
+        if not shared:
+            return "none of the Captum words towards Anomaly are among the most attended tokens (attention and attributions disagree)"
+        if not missing:
+            return "all Captum words towards Anomaly are also among the most attended tokens (attention and attributions agree)"
+        return (f"only {', '.join(repr(w) for w in shared)} of the Captum words towards Anomaly also appear among the most "
+                f"attended tokens; {', '.join(repr(w) for w in missing)} do not (attention and attributions mostly disagree)")
+
     def get_explanation_data(self, anomaly_finder_id, pair_id=None):
         if not anomaly_finder_id:
             raise ValueError("Please upload a log file and click Find anomalies first.")
@@ -237,9 +278,10 @@ class GPTChat:
             f"       Selected log line (masked): {pair.log}\n"
             f"       Block summary: {pair.summary}\n"
             f"       Prediction: {label}, probability of Anomaly {pair.prob:.3f}, decision threshold {pair.threshold:.2f}\n"
-            f"       Line share: {attribution.line_share:.0%} of the attribution falls on the line, "
+            f"       Line contribution: {attribution.line_share:.0%} of the attribution falls on the line, "
             f"{1 - attribution.line_share:.0%} on the block context\n"
             f"       Captum tokens pushing towards Anomaly: {fmt(pos)}\n"
             f"       Captum tokens pushing towards Normal: {fmt(neg)}\n"
             f"       Attention report:\n{pair.attention_report}\n"
+            f"       Agreement check: {self.agreement_check(pair.attention_report, pos)}\n"
         )
