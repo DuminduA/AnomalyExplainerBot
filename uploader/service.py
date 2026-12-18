@@ -119,8 +119,9 @@ class FileUploaderService:
         else:
             history_text = "No anomalies detected."
         # Only masked text is kept in the history, because the history is sent to OpenAI with every chat message
-        conversation_history.append({"role": "user", "content": "\n".join(parsed.masked)})
-        conversation_history.append({"role": "bot", "content": history_text})
+        # marked as context: these two entries are always sent, however long the conversation gets
+        conversation_history.append({"role": "user", "content": "\n".join(parsed.masked), "context": True})
+        conversation_history.append({"role": "bot", "content": history_text, "context": True})
         return conversation_history, explanations
 
     def save_logs(self, file, parsed, line_prob, predicted, status, anomaly_finder):
