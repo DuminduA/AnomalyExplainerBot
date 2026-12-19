@@ -232,4 +232,9 @@ ANOMALY_MODEL_REPO = os.environ.get("ANOMALY_MODEL_REPO", "Dumi2025/hdfs-line-an
 ANOMALY_MODEL_MAX_LENGTH = int(os.environ.get("ANOMALY_MODEL_MAX_LENGTH", 376))  # max_length_used in the training run card
 MAX_BLOCKS_PER_UPLOAD = int(os.environ.get("MAX_BLOCKS_PER_UPLOAD", 10))
 ATTENTION_VIEW_CONTEXT_TOKENS = int(os.environ.get("ATTENTION_VIEW_CONTEXT_TOKENS", 30))
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o")
+# GPT-4o leaves the OpenAI API on 14 January 2027; gpt-6-luna is OpenAI's recommended replacement.
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6-luna")
+# Sent only when set. gpt-4o worked with 0; reasoning models may not accept a custom temperature.
+OPENAI_TEMPERATURE = float(os.environ["OPENAI_TEMPERATURE"]) if os.environ.get("OPENAI_TEMPERATURE") else None
+# Sent only when set (none, low, medium, high, xhigh, max); otherwise the model's default is used.
+OPENAI_REASONING_EFFORT = os.environ.get("OPENAI_REASONING_EFFORT") or None

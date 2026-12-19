@@ -3,7 +3,7 @@ import logging
 import openai
 from django.conf import settings
 from langchain_core.prompts import ChatPromptTemplate, SystemMessagePromptTemplate, HumanMessagePromptTemplate
-from langchain_openai import ChatOpenAI
+from chat.gpt.llm import build_chat_model
 from langsmith import traceable
 
 from langsmith.wrappers import wrap_openai
@@ -18,7 +18,7 @@ class GPTAnomalyAnalyzer:
     api_error_message = "Anomaly detected, but the explanation could not be generated because the OpenAI service is currently unavailable."
 
     client = wrap_openai(openai.OpenAI(api_key=settings.OPENAI_API_KEY)) if settings.OPENAI_API_KEY else None
-    model = ChatOpenAI(model=settings.OPENAI_MODEL, temperature=0, api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
+    model = build_chat_model()   # OPENAI_MODEL, see chat/gpt/llm.py
 
     def __get_system_prompt(self):
         return """
