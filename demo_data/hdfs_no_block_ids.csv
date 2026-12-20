@@ -1,0 +1,3 @@
+log
+081110 014132 31 INFO dfs.FSNamesystem: Roll Edit Log from 10.251.123.33
+081110 014135 4522 INFO dfs.DataNode: Starting DataNode service

@@ -26,3 +26,7 @@
 .attr-label { font-size: 12px; color: #6b6b6b; padding-top: 3px; }
 .attr-text { font-family: Menlo, Consolas, monospace; font-size: 13px; line-height: 2; word-break: break-word; }
 .attr-text .w { border-radius: 3px; padding: 1px 2px; }
+
+/* long tokens such as file paths wrap inside the panel */
+.viz-page .tok-list code, .viz-page .attr { overflow-wrap: anywhere; word-break: break-word; }
+.viz-page .tok-list, .viz-page aside.panel { min-width: 0; }

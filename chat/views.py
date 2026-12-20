@@ -8,6 +8,9 @@ from chat.gpt.setup_chat_client import GPTChat
 
 @login_required
 def home(request):
+    # the page does not reload earlier results or messages, so a page load starts a clean session state
+    request.session.pop('chat_history', None)
+    request.session.pop('anomaly_finder_id', None)
     return render(request, 'home/home.html')
 
 

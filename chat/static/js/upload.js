@@ -40,6 +40,7 @@ document.getElementById('filterAnomaliesButton').addEventListener('click', async
         if (response.status >= 500) throw new Error(`Server responded with ${response.status}`);
         const data = await response.json();
         if (data.blocks) {
+            document.getElementById('chatMessages').replaceChildren();
             clearSelectedLine();
             renderResults(data);
         }

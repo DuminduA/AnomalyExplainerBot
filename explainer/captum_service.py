@@ -16,7 +16,7 @@ from anomaly_detecter_model.anomaly_detection_roberta_model import AnomalyDetect
 from explainer.attention_report import clean_token, is_word
 from visualization.models import CaptumAttentionData, ModelAttentions
 
-N_STEPS = 50
+N_STEPS = 200   # Captum default is 50; with 50 the convergence delta was 7-24 % of the score difference
 INTERNAL_BATCH_SIZE = 2     # limits memory: the backward pass of ~400-token inputs is large on a CPU
 
 # leave CPU capacity for the web server and the database
@@ -32,7 +32,7 @@ TARGET = "logit_diff"
 
 def forward_func(input_ids, attention_mask=None):
     """Logit of Anomaly minus logit of Normal. Unlike the probability it does not saturate at p = 1,
-    so Integrated Gradients converges with 50 steps (small convergence delta)."""
+    so Integrated Gradients does not flatten out along the path."""
     logits = model(input_ids=input_ids, attention_mask=attention_mask).logits
     return logits[:, 1] - logits[:, 0]
 
@@ -78,6 +78,7 @@ def compute_attribution(pair):
         raw_tokens=tokens,
         segments=segments,
         target=TARGET,
+        n_steps=N_STEPS,
         output_diff=output_diff,
         attributions=values,
         line_share=line_share,
@@ -91,7 +92,7 @@ def compute_attribution(pair):
 
 def get_attribution(pair):
     cached = CaptumAttentionData.objects.filter(
-        anomaly_finder_id=pair.anomaly_finder_id, block_id=pair.block_id, log=pair.log, target=TARGET).first()
+        anomaly_finder_id=pair.anomaly_finder_id, block_id=pair.block_id, log=pair.log, target=TARGET, n_steps=N_STEPS).first()
     return cached or compute_attribution(pair)
 
 

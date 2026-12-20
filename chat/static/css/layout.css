@@ -1,4 +1,5 @@
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background: #f2f0ea; color: #222; }
 .muted { color: #6b6b6b; font-size: 13px; }
 .topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
@@ -62,3 +63,19 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-se
 .chat-input { display: flex; gap: 8px; margin-top: 6px; }
 .chat-input input { flex: 1; padding: 9px 12px; font-size: 14px; border: 1px solid #cfcdc4; border-radius: 8px; outline: none; }
 .chat-input input:focus { border-color: #0b5cad; }
+
+/* rendered Markdown in bot answers */
+.message .text.md { white-space: normal; }
+.message .text.md p { margin: 0 0 6px; }
+.message .text.md p:last-child { margin-bottom: 0; }
+.message .text.md ul, .message .text.md ol { margin: 4px 0 6px 18px; padding: 0; }
+.message .text.md h1, .message .text.md h2, .message .text.md h3, .message .text.md h4 { font-size: 14px; margin: 8px 0 4px; }
+.message .text.md code { font-size: 13px; background: rgba(0,0,0,0.06); padding: 0 3px; border-radius: 3px; }
+
+/* forms.app feedback button: match .btn (forms.app sets inline styles, hence !important) */
+.actions button[formsappid] { display: inline-flex !important; align-items: center !important; gap: 6px; width: auto !important; height: auto !important;
+       padding: 7px 12px !important; margin: 0 !important; font: inherit !important; font-size: 13px !important; line-height: normal !important;
+       border-radius: 8px !important; border: 1px solid #cfcdc4 !important; background: #fff !important; color: #222 !important;
+       box-shadow: none !important; cursor: pointer; }
+.actions button[formsappid]:hover { background: #f5f4ef !important; }
+.actions button[formsappid] * { color: #222 !important; font-size: 13px !important; font-family: inherit !important; }
