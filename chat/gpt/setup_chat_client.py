@@ -11,6 +11,8 @@ import langsmith
 
 from setup_langsmith_client import get_langsmith_client
 from visualization.models import ModelAttentions
+from uploader.models import UploadLog
+from chat.overview import build_overview
 from explainer.captum_service import get_attribution, top_tokens
 
 langsmith.debug = True
@@ -130,7 +132,8 @@ class GPTChat:
     4. Do not define “anomaly” unless explicitly asked. Focus only on the current log context.
 
     ## Explanation Guidelines (Using the Explanation Data):
-    5. The explanation data below belongs to the log line the user selected. The model classifies a pair made of the
+    5. The explanation data below starts with an overview of the whole upload (every block, numbered, and whether it is
+       anomalous). The rest belongs to the log line the user selected. The model classifies a pair made of the
        masked log line and the summary of its HDFS block (each masked message of the block once, with its count).
        Block IDs, IPs and long numbers are masked as BLK, IP and N.
        {explanation_data}
@@ -163,7 +166,8 @@ class GPTChat:
        this yourself. When they differ, say so in one sentence, base the explanation on the Captum words, and describe
        the attended tokens only as where the model looked.
     8. Use earlier messages only to understand the question. Each question starts with the block and line it is
-       about; answer about that line.
+       about; answer about that line. If the question is about the whole upload (for example how many blocks are
+       anomalous, or which ones), answer from the upload overview, in one or two sentences, and do not use the line data.
     9. Keep answers short and tied to the data above. Suggest troubleshooting steps only when the user asks for them.
     10. Prioritize action and state words (e.g. 'Deleting', 'Receiving', 'exception', 'WARN', 'Redundant') and the
         masked fields (BLK, IP, N) when they appear among the Captum words or the most attended tokens. Ignore
@@ -262,6 +266,15 @@ class GPTChat:
         return (f"only {', '.join(repr(w) for w in shared)} of the Captum words towards Anomaly also appear among the most "
                 f"attended tokens; {', '.join(repr(w) for w in missing)} do not (attention and attributions mostly disagree)")
 
+    @staticmethod
+    def upload_overview(anomaly_finder_id):
+        """Every block of the upload with its number and result, for questions about the whole upload."""
+        pairs = ModelAttentions.objects(anomaly_finder_id=anomaly_finder_id).only("block_number", "pred", "prob")
+        upload = UploadLog.objects(anomaly_finder_id=anomaly_finder_id).only("logs", "predicted_class").first()
+        n_lines = len(upload.logs) if upload else None
+        n_not_classified = sum(1 for c in upload.predicted_class if c == -1) if upload else None
+        return build_overview(pairs, n_lines, n_not_classified)
+
     def get_explanation_data(self, anomaly_finder_id, pair_id=None):
         if not anomaly_finder_id:
             raise ValueError("Please upload a log file and click Find anomalies first.")
@@ -274,7 +287,8 @@ class GPTChat:
         fmt = lambda items: ", ".join(f'"{t}" ({s}, {v:+.3f})' for t, v, s in items)
         label = "Anomaly" if pair.pred == 1 else "Normal"
         return (
-            f"\n       Block {pair.block_number or '?'} of the upload\n"
+            f"\n{self.upload_overview(anomaly_finder_id)}\n"
+            f"\n       Selected line: block {pair.block_number or '?'} of the upload\n"
             f"       Selected log line (masked): {pair.log}\n"
             f"       Block summary: {pair.summary}\n"
             f"       Prediction: {label}, probability of Anomaly {pair.prob:.3f}, decision threshold {pair.threshold:.2f}\n"
