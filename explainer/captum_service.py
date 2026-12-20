@@ -14,6 +14,7 @@ from django.utils.safestring import mark_safe
 
 from anomaly_detecter_model.anomaly_detection_roberta_model import AnomalyDetectionRobertaModel
 from explainer.attention_report import clean_token, is_word
+from explainer.warmup import once_per_key, warm
 from visualization.models import CaptumAttentionData, ModelAttentions
 
 N_STEPS = 200   # Captum default is 50; with 50 the convergence delta was 7-24 % of the score difference
@@ -90,10 +91,23 @@ def compute_attribution(pair):
     return record
 
 
-def get_attribution(pair):
-    cached = CaptumAttentionData.objects.filter(
+def cached_attribution(pair):
+    return CaptumAttentionData.objects.filter(
         anomaly_finder_id=pair.anomaly_finder_id, block_id=pair.block_id, log=pair.log, target=TARGET, n_steps=N_STEPS).first()
-    return cached or compute_attribution(pair)
+
+
+def attribution_key(pair):
+    return (pair.anomaly_finder_id, pair.block_id, pair.log)
+
+
+def get_attribution(pair):
+    """Cached attributions, or computed now. If a warm-up of the same pair is running, wait for it."""
+    return once_per_key(attribution_key(pair), lambda: cached_attribution(pair), lambda: compute_attribution(pair))
+
+
+def warm_attribution(session_key, pair):
+    """Start computing the attributions of pair in the background (see explainer/warmup.py)."""
+    return warm(session_key, attribution_key(pair), lambda: cached_attribution(pair), lambda: compute_attribution(pair))
 
 
 def words(attribution):
