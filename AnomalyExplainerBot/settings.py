@@ -232,4 +232,11 @@ ANOMALY_MODEL_REPO = os.environ.get("ANOMALY_MODEL_REPO", "Dumi2025/hdfs-line-an
 ANOMALY_MODEL_MAX_LENGTH = int(os.environ.get("ANOMALY_MODEL_MAX_LENGTH", 376))  # max_length_used in the training run card
 MAX_BLOCKS_PER_UPLOAD = int(os.environ.get("MAX_BLOCKS_PER_UPLOAD", 10))
 ATTENTION_VIEW_CONTEXT_TOKENS = int(os.environ.get("ATTENTION_VIEW_CONTEXT_TOKENS", 30))
-OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o")
+# GPT-4o leaves the OpenAI API on 14 January 2027. gpt-6.1-sol was chosen after comparing it with gpt-6-luna
+# (OpenAI's recommended replacement) on the same questions: more precise answers, about 3 s slower per answer.
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-6.1-sol")
+# Sent only when set. gpt-4o worked with 0; reasoning models may not accept a custom temperature.
+OPENAI_TEMPERATURE = float(os.environ["OPENAI_TEMPERATURE"]) if os.environ.get("OPENAI_TEMPERATURE") else None
+# none, low, medium, high, xhigh or max; an empty value leaves it to the model's default. "low" kept the answers
+# correct and was the fastest reliable setting in the comparison ("none" was not faster and less reliable).
+OPENAI_REASONING_EFFORT = os.environ.get("OPENAI_REASONING_EFFORT", "low") or None

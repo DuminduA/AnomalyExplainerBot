@@ -5,7 +5,7 @@ import openai
 from django.conf import settings
 from langchain_core.messages import SystemMessage, HumanMessage, AIMessage
 from langchain_core.prompts import ChatPromptTemplate, SystemMessagePromptTemplate
-from langchain_openai import ChatOpenAI
+from chat.gpt.llm import build_chat_model
 from langsmith import traceable
 import langsmith
 
@@ -24,7 +24,7 @@ class GPTChat:
 
     client = openai.OpenAI(api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
     langsmith_cl = get_langsmith_client()
-    model = ChatOpenAI(model=settings.OPENAI_MODEL, temperature=0, api_key=settings.OPENAI_API_KEY) if settings.OPENAI_API_KEY else None
+    model = build_chat_model()   # OPENAI_MODEL, see chat/gpt/llm.py
     # prompt1 = """
     #             You are an AI assistant specialized in answering questions related to anomaly log analysis.
     #             Your purpose is to help users understand, interpret, and resolve anomalies detected in system logs.
