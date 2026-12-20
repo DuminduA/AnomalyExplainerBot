@@ -1,7 +1,25 @@
 let selectedPairId = null;
 
+let warmupTimer = null;
+
+// When a line stays selected for a second, start its word attributions on the server, so the first
+// question about it does not wait for them. Selecting lines quickly starts nothing.
+function scheduleWarmup(pairId) {
+    clearTimeout(warmupTimer);
+    warmupTimer = setTimeout(() => {
+        if (selectedPairId !== pairId) return;
+        fetch('/api/chat/warm-attribution/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': getCSRFToken()},
+            body: JSON.stringify({pair_id: pairId})
+        }).catch(() => {});   // only a speed-up: the question computes the attributions itself if needed
+    }, 1000);
+}
+
 function selectLine(block, pair, row, askQuestion) {
+    if (chatBusy) return;   // the answer being loaded is about the selected line; keep it selected
     selectedPairId = pair.id;
+    scheduleWarmup(pair.id);
     document.querySelectorAll('.line-row.selected').forEach(r => r.classList.remove('selected'));
     row.classList.add('selected');
     document.getElementById('selectedLineText').textContent = `Explaining: ${block.block_id} · ${pair.log}`;
@@ -67,6 +85,8 @@ function showThinking() {
 
 function setChatBusy(busy) {
     chatBusy = busy;
+    const blocks = document.getElementById('blocks');
+    if (blocks) blocks.classList.toggle('locked', busy);
     document.getElementById('userInput').disabled = busy;
     const sendButton = document.getElementById('sendButton');
     if (sendButton) sendButton.disabled = busy;
