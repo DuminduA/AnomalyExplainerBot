@@ -41,7 +41,39 @@ function addMessage(text, sender) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
 }
 
-function sendMessage() {
+let chatBusy = false;
+
+// While an answer is loading: a "Thinking…" message with a spinner, and no second question until it arrives.
+// The first answer about a line can take about 20 seconds (the word attributions are computed first).
+function showThinking() {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageDiv = document.createElement('div');
+    messageDiv.classList.add('message', 'bot', 'thinking');
+    const textSpan = document.createElement('span');
+    textSpan.classList.add('text');
+    const spinner = document.createElement('span');
+    spinner.className = 'spinner sm';
+    const label = document.createElement('span');
+    label.textContent = 'Thinking…';
+    textSpan.append(spinner, label);
+    messageDiv.appendChild(textSpan);
+    chatMessages.appendChild(messageDiv);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+    const slowTimer = setTimeout(() => {
+        label.textContent = 'Still working… the first answer about a line can take about 20 seconds.';
+    }, 8000);
+    return () => { clearTimeout(slowTimer); messageDiv.remove(); };
+}
+
+function setChatBusy(busy) {
+    chatBusy = busy;
+    document.getElementById('userInput').disabled = busy;
+    const sendButton = document.getElementById('sendButton');
+    if (sendButton) sendButton.disabled = busy;
+}
+
+async function sendMessage() {
+    if (chatBusy) return;
     const userInput = document.getElementById('userInput');
     const userMessage = userInput.value;
 
@@ -53,10 +85,18 @@ function sendMessage() {
     // Clear input field
     userInput.value = '';
 
-    setTimeout(async () => {
+    setChatBusy(true);
+    const hideThinking = showThinking();
+    try {
         const botResponse = await getBotResponse(userMessage);
-        addMessage(botResponse, 'bot');
-    }, 500);
+        hideThinking();
+        // getBotResponse shows its own error message and returns nothing when the request fails
+        if (botResponse !== undefined && botResponse !== null) addMessage(botResponse, 'bot');
+    } finally {
+        hideThinking();
+        setChatBusy(false);
+        userInput.focus();
+    }
 }
 
 async function clearChat() {
