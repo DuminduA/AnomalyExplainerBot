@@ -79,3 +79,8 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-se
        box-shadow: none !important; cursor: pointer; }
 .actions button[formsappid]:hover { background: #f5f4ef !important; }
 .actions button[formsappid] * { color: #222 !important; font-size: 13px !important; font-family: inherit !important; }
+
+/* "Thinking…" message while an answer is loading */
+.spinner.sm { width: 14px; height: 14px; border-width: 2px; flex: none; }
+.message.thinking .text { display: inline-flex; align-items: center; gap: 8px; color: #666; }
+.chat-input input:disabled { background: #f5f4ef; }
