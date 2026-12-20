@@ -1,9 +1,8 @@
 """One place that creates the OpenAI chat model used by the block reports and the chat.
 
-GPT-4o leaves the OpenAI API on 14 January 2027. The default model is now gpt-6-luna, a reasoning model.
-Its documentation does not say that it accepts a custom temperature, so a temperature is only sent when
-OPENAI_TEMPERATURE is set. OPENAI_REASONING_EFFORT (none, low, medium, high, ...) is only sent when set,
-otherwise the model's default applies.
+GPT-4o leaves the OpenAI API on 14 January 2027. The default model is now gpt-6.1-sol, a reasoning model,
+with reasoning effort "low" (see settings.py). A temperature is only sent when OPENAI_TEMPERATURE is set,
+because the GPT-6 documentation does not list it. OPENAI_REASONING_EFFORT is only sent when not empty.
 """
 from django.conf import settings
 
