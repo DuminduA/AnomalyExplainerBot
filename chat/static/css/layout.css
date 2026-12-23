@@ -71,6 +71,13 @@ body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-se
 .message .text.md ul, .message .text.md ol { margin: 4px 0 6px 18px; padding: 0; }
 .message .text.md h1, .message .text.md h2, .message .text.md h3, .message .text.md h4 { font-size: 14px; margin: 8px 0 4px; }
 .message .text.md code { font-size: 13px; background: rgba(0,0,0,0.06); padding: 0 3px; border-radius: 3px; }
+.block .explanation.md { white-space: normal; }
+.block .explanation.md p { margin: 0 0 8px; }
+.block .explanation.md p:last-child { margin-bottom: 0; }
+.block .explanation.md ul, .block .explanation.md ol { margin: 4px 0 8px 18px; padding: 0; }
+.block .explanation.md code { font-size: 12px; background: rgba(0,0,0,0.06); padding: 0 3px; border-radius: 3px; }
+.message .text.md pre, .block .explanation.md pre { white-space: pre-wrap; word-break: break-all; background: rgba(0,0,0,0.05); border-radius: 6px; padding: 6px 8px; margin: 4px 0 8px; }
+.message .text.md pre code, .block .explanation.md pre code { background: none; padding: 0; }
 
 /* forms.app feedback button: match .btn (forms.app sets inline styles, hence !important) */
 .actions button[formsappid] { display: inline-flex !important; align-items: center !important; gap: 6px; width: auto !important; height: auto !important;
