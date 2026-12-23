@@ -1,6 +1,17 @@
 let uploadedLines = [];
 let uploadedFileName = 'NO_FILE_NAME';
 
+// Block reports are written in Markdown by the language model (e.g. the log snippet as a code block).
+// Render them like the chat answers, sanitised; single line breaks are kept. Plain text if the libraries are missing.
+function renderMarkdown(target, text) {
+    if (window.marked && window.DOMPurify) {
+        target.classList.add('md');
+        target.innerHTML = DOMPurify.sanitize(marked.parse(text, { breaks: true }));
+    } else {
+        target.textContent = text;
+    }
+}
+
 function getCSRFToken() {
     const cookie = document.cookie.split(';').map(c => c.trim()).find(c => c.startsWith('csrftoken='));
     return cookie ? cookie.substring('csrftoken='.length) : null;
@@ -135,7 +146,9 @@ function renderBlock(block) {
     if (block.explanation) {
         const details = el('details');
         details.appendChild(el('summary', '', 'Show explanation'));
-        details.appendChild(el('div', 'explanation', block.explanation));
+        const report = el('div', 'explanation');
+        renderMarkdown(report, block.explanation);
+        details.appendChild(report);
         card.appendChild(details);
     }
 
